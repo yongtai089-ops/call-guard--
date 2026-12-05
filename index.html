@@ -1,0 +1,127 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Call Guard</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:#fff;font-family:sans-serif}
+header{padding:24px 20px;background:#17243a}
+header h1{margin:0;color:#67d5ff;font-size:26px}
+header p{color:#b8c6d8;font-size:13px}
+main{padding:20px;max-width:600px;margin:auto}
+.card{background:#202e43;border-radius:15px;padding:18px;margin-bottom:16px}
+h2{font-size:19px;margin-top:0}
+input,textarea{width:100%;padding:14px;border:0;border-radius:9px;margin:8px 0;background:#fff;color:#111;font-size:16px}
+button{border:0;border-radius:9px;padding:13px;background:#168bc0;color:white;font-size:15px;font-weight:bold}
+button:active{opacity:.7}
+.full{width:100%}
+nav{display:flex;gap:8px;position:sticky;bottom:0;background:#17243a;padding:12px}
+nav button{flex:1;padding:12px 4px;font-size:13px}
+.page{display:none}
+.page.active{display:block}
+.result{padding:12px;background:#34445a;border-radius:9px;margin-top:12px}
+.muted{color:#aebdd0;font-size:13px}
+.warning{color:#ff7777;font-weight:bold}
+.safe{color:#65e0a0;font-weight:bold}
+</style>
+</head>
+<body>
+<header>
+<h1>🛡 Call Guard</h1>
+<p>迷惑電話から、あなたを守る。</p>
+</header>
+<main>
+<section id="home" class="page active">
+<div class="card">
+<h2>電話の安全を守ろう</h2>
+<p>知らない電話番号を調べて、迷惑電話の情報を確認しましょう。</p>
+<p class="muted">現在は試作版です。実際の着信判定はまだ搭載されていません。</p>
+</div>
+<div class="card">
+<h2>主な機能</h2>
+<p>🔎 電話番号の検索</p>
+<p>📢 迷惑電話の情報投稿</p>
+<p>🔄 データベースの更新（準備中）</p>
+</div>
+</section>
+
+<section id="search" class="page">
+<div class="card">
+<h2>電話番号を検索</h2>
+<input id="number" type="tel" placeholder="電話番号を入力">
+<button class="full" onclick="searchNumber()">検索する</button>
+<div id="searchResult"></div>
+</div>
+</section>
+
+<section id="report" class="page">
+<div class="card">
+<h2>迷惑電話を報告</h2>
+<input id="reportNumber" type="tel" placeholder="電話番号">
+<select id="category" style="width:100%;padding:14px;border-radius:9px;margin:8px 0">
+<option>営業電話</option>
+<option>詐欺の疑い</option>
+<option>無言電話</option>
+<option>しつこい勧誘</option>
+<option>その他</option>
+</select>
+<textarea id="details" placeholder="電話の内容（任意）"></textarea>
+<button class="full" onclick="reportNumber()">報告する</button>
+<p class="muted">試作版では報告内容はこの端末内に保存されます。まだ他の利用者には共有されません。</p>
+</div>
+</section>
+
+<section id="history" class="page">
+<div class="card">
+<h2>報告履歴</h2>
+<div id="historyList">まだ報告はありません。</div>
+</div>
+</section>
+</main>
+
+<nav>
+<button onclick="showPage('home')">ホーム</button>
+<button onclick="showPage('search')">番号検索</button>
+<button onclick="showPage('report')">情報投稿</button>
+<button onclick="showPage('history')">履歴</button>
+</nav>
+
+<script>
+function showPage(id){
+document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+if(id==='history') showHistory();
+}
+function searchNumber(){
+const n=document.getElementById('number').value.trim();
+const r=document.getElementById('searchResult');
+if(!n){r.textContent='電話番号を入力してください。';return;}
+r.innerHTML='<div class="result">検索番号：'+escapeHTML(n)+'<p class="muted">この試作版にはまだ共有データベースが接続されていません。</p><span class="muted">判定：未確認</span></div>';
+}
+function reportNumber(){
+const n=document.getElementById('reportNumber').value.trim();
+const c=document.getElementById('category').value;
+const d=document.getElementById('details').value.trim();
+if(!n){alert('電話番号を入力してください。');return;}
+let items=JSON.parse(localStorage.getItem('cgReports')||'[]');
+items.unshift({number:n,category:c,details:d});
+localStorage.setItem('cgReports',JSON.stringify(items));
+alert('報告を端末内に保存しました。');
+document.getElementById('reportNumber').value='';
+document.getElementById('details').value='';
+}
+function showHistory(){
+const items=JSON.parse(localStorage.getItem('cgReports')||'[]');
+const el=document.getElementById('historyList');
+if(!items.length){el.textContent='まだ報告はありません。';return;}
+el.innerHTML=items.map(x=>'<div class="result"><b>'+escapeHTML(x.number)+'</b><p>'+escapeHTML(x.category)+'</p><p class="muted">'+escapeHTML(x.details)+'</p></div>').join('');
+}
+function escapeHTML(s){
+return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+</script>
+</body>
+</html>
