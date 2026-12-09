@@ -36,6 +36,7 @@ nav button{flex:1;padding:12px 3px;font-size:12px}
 <main>
 <section id="home" class="page active">
  <div class="card"><h2>電話の安全を守ろう</h2><p>知らない電話番号を検索して、みんなの報告情報を確認しましょう。</p><p class="muted">投稿内容は確認・審査後に検索結果へ反映されます。</p></div>
+ <div class="card" id="accountCard"><h2>👤 アカウント</h2><p class="muted">アカウントを作成すると、投稿をあなたのアカウントに関連付けられます。</p><input id="accountEmail" type="email" autocomplete="username" placeholder="メールアドレス"><input id="accountPassword" type="password" autocomplete="new-password" placeholder="パスワード（8文字以上）"><div style="display:flex;gap:8px;flex-wrap:wrap"><button onclick="signInUser()">ログイン</button><button onclick="signUpUser()">新規登録</button><button onclick="signOutUser()">ログアウト</button></div><div id="accountState" class="notice">ログインしていません。匿名でも検索・投稿できます。</div></div>
  <div class="card"><h2>主な機能</h2><p>🔎 電話番号の検索</p><p>📢 迷惑電話の情報投稿</p><p>📋 この端末からの投稿履歴</p><div id="connectionState" class="notice">データベースに接続しています…</div></div>
 </section>
 <section id="search" class="page">
@@ -63,6 +64,41 @@ try {
  }
 } catch (e) { console.error('Supabase initialization failed', e); }
 
+function renderAccount(session){
+ const el=document.getElementById('accountState');
+ if(!el)return;
+ el.textContent=session&&session.user
+  ?'ログイン中：'+session.user.email
+  :'ログインしていません。匿名でも検索・投稿できます。';
+}
+async function signUpUser(){
+ if(!db){alert('データベースに接続できません。');return;}
+ const email=document.getElementById('accountEmail').value.trim();
+ const password=document.getElementById('accountPassword').value;
+ if(!email||password.length<8){alert('メールアドレスと8文字以上のパスワードを入力してください。');return;}
+ const {data,error}=await db.auth.signUp({email,password});
+ if(error){alert('登録できませんでした。入力内容を確認してください。');return;}
+ renderAccount(data.session);
+ alert(data.session?'アカウントを作成しました。':'確認メールを送信しました。メール内のリンクから登録を完了してください。');
+}
+async function signInUser(){
+ if(!db){alert('データベースに接続できません。');return;}
+ const email=document.getElementById('accountEmail').value.trim();
+ const password=document.getElementById('accountPassword').value;
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+ if(error){alert('ログインできませんでした。メールアドレスとパスワードを確認してください。');return;}
+ renderAccount(data.session);
+}
+async function signOutUser(){
+ if(!db)return;
+ const {error}=await db.auth.signOut();
+ if(error){alert('ログアウトできませんでした。');return;}
+ renderAccount(null);
+}
+if(db){
+ db.auth.getSession().then(({data})=>renderAccount(data.session));
+ db.auth.onAuthStateChange((_event,session)=>renderAccount(session));
+}
 function getReports(){
  try { const data=JSON.parse(localStorage.getItem('cgReports')||'[]'); return Array.isArray(data)?data:[]; }
  catch(e){ return []; }
@@ -119,7 +155,9 @@ async function reportNumber(){
  if(!db){msg.textContent='データベースに接続できないため送信できません。';return;}
  msg.textContent='送信しています…';
  try {
-  const {error}=await db.from('reports').insert({name:c,phone_number:normalized,category:c,description:d||null,status:'pending'});
+  const {data:sessionData}=await db.auth.getSession();
+  const currentUserId=sessionData.session?.user?.id||null;
+  const {error}=await db.from('reports').insert({name:c,phone_number:normalized,category:c,description:d||null,status:'pending',user_id:currentUserId});
   if(error) throw error;
   const items=getReports();
   items.unshift({id:Date.now(),number:n,category:c,details:d,date:new Date().toLocaleString('ja-JP'),status:'審査待ち'});
