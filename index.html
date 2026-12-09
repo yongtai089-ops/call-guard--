@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -6,393 +5,140 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101827">
 <title>Call Guard</title>
-
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;
- background:#101827;
- color:#fff;
- font-family:sans-serif;
-}
-header{
- padding:24px 20px;
- background:#17243a;
- border-bottom:1px solid #30445d;
-}
-header h1{
- margin:0;
- color:#67d5ff;
- font-size:27px;
-}
-header p{
- color:#b8c6d8;
- font-size:13px;
-}
-main{
- padding:18px;
- max-width:600px;
- margin:auto;
- padding-bottom:100px;
-}
-.card{
- background:#202e43;
- border-radius:15px;
- padding:18px;
- margin-bottom:16px;
-}
-h2{
- font-size:19px;
- margin-top:0;
-}
-input,textarea,select{
- width:100%;
- padding:14px;
- border:0;
- border-radius:9px;
- margin:8px 0;
- background:#fff;
- color:#111;
- font-size:16px;
-}
-textarea{
- min-height:100px;
- resize:vertical;
-}
-button{
- border:0;
- border-radius:9px;
- padding:13px;
- background:#168bc0;
- color:white;
- font-size:15px;
- font-weight:bold;
- cursor:pointer;
-}
+body{margin:0;background:#101827;color:#fff;font-family:sans-serif}
+header{padding:24px 20px;background:#17243a;border-bottom:1px solid #30445d}
+header h1{margin:0;color:#67d5ff;font-size:27px}
+header p{color:#b8c6d8;font-size:13px}
+main{padding:18px;max-width:600px;margin:auto;padding-bottom:100px}
+.card{background:#202e43;border-radius:15px;padding:18px;margin-bottom:16px}
+h2{font-size:19px;margin-top:0}
+input,textarea,select{width:100%;padding:14px;border:0;border-radius:9px;margin:8px 0;background:#fff;color:#111;font-size:16px}
+textarea{min-height:100px;resize:vertical}
+button{border:0;border-radius:9px;padding:13px;background:#168bc0;color:white;font-size:15px;font-weight:bold;cursor:pointer}
 button:active{opacity:.7}
 .full{width:100%}
-nav{
- display:flex;
- gap:6px;
- position:fixed;
- bottom:0;
- left:0;
- right:0;
- background:#17243a;
- padding:10px 5px;
- z-index:10;
-}
-nav button{
- flex:1;
- padding:12px 3px;
- font-size:12px;
-}
-.page{display:none}
-.page.active{display:block}
-.result{
- padding:14px;
- background:#34445a;
- border-radius:9px;
- margin-top:12px;
- overflow-wrap:anywhere;
-}
-.muted{
- color:#aebdd0;
- font-size:13px;
-}
-.warning{
- color:#ff7777;
- font-weight:bold;
-}
-.safe{
- color:#65e0a0;
- font-weight:bold;
-}
-.delete{
- background:#a83d48;
- margin-top:8px;
- padding:9px 12px;
- font-size:13px;
-}
-.tag{
- display:inline-block;
- background:#405b78;
- padding:5px 9px;
- border-radius:6px;
- font-size:12px;
-}
+nav{display:flex;gap:6px;position:fixed;bottom:0;left:0;right:0;background:#17243a;padding:10px 5px;z-index:10}
+nav button{flex:1;padding:12px 3px;font-size:12px}
+.page{display:none}.page.active{display:block}
+.result{padding:14px;background:#34445a;border-radius:9px;margin-top:12px;overflow-wrap:anywhere}
+.muted{color:#aebdd0;font-size:13px}
+.warning{color:#ff7777;font-weight:bold}
+.safe{color:#65e0a0;font-weight:bold}
+.delete{background:#a83d48;margin-top:8px;padding:9px 12px;font-size:13px}
+.tag{display:inline-block;background:#405b78;padding:5px 9px;border-radius:6px;font-size:12px}
+.notice{padding:12px;border-radius:9px;background:#263c54;color:#dcecff;font-size:13px;margin-top:12px}
 </style>
 </head>
-
 <body>
-
-<header>
- <h1>🛡 Call Guard</h1>
- <p>迷惑電話から、あなたを守る。</p>
-</header>
-
+<header><h1>🛡 Call Guard</h1><p>迷惑電話から、あなたを守る。</p></header>
 <main>
-
 <section id="home" class="page active">
- <div class="card">
-  <h2>電話の安全を守ろう</h2>
-  <p>知らない電話番号を検索して、迷惑電話の情報を確認しましょう。</p>
-  <p class="muted">現在は試作版です。実際の着信判定や外部データベースとの接続はありません。</p>
- </div>
-
- <div class="card">
-  <h2>主な機能</h2>
-  <p>🔎 電話番号の検索</p>
-  <p>📢 迷惑電話の情報投稿</p>
-  <p>📋 報告履歴の確認</p>
-  <p>🗑 報告内容の削除</p>
- </div>
+ <div class="card"><h2>電話の安全を守ろう</h2><p>知らない電話番号を検索して、みんなの報告情報を確認しましょう。</p><p class="muted">投稿内容は確認・審査後に検索結果へ反映されます。</p></div>
+ <div class="card"><h2>主な機能</h2><p>🔎 電話番号の検索</p><p>📢 迷惑電話の情報投稿</p><p>📋 この端末からの投稿履歴</p><div id="connectionState" class="notice">データベースに接続しています…</div></div>
 </section>
-
 <section id="search" class="page">
- <div class="card">
-  <h2>🔎 電話番号を検索</h2>
-  <input id="number" type="tel"
-   placeholder="電話番号を入力">
-  <button class="full" onclick="searchNumber()">
-   検索する
-  </button>
-  <div id="searchResult"></div>
- </div>
+ <div class="card"><h2>🔎 電話番号を検索</h2><input id="number" type="tel" inputmode="tel" placeholder="電話番号を入力"><button class="full" onclick="searchNumber()">検索する</button><div id="searchResult"></div><p class="muted">※報告がない番号でも、安全な番号とは限りません。検索結果は利用者からの報告に基づきます。</p></div>
 </section>
-
 <section id="report" class="page">
- <div class="card">
-  <h2>📢 迷惑電話を報告</h2>
-
-  <input id="reportNumber" type="tel"
-   placeholder="電話番号">
-
-  <select id="category">
-   <option>営業電話</option>
-   <option>詐欺の疑い</option>
-   <option>無言電話</option>
-   <option>しつこい勧誘</option>
-   <option>その他</option>
-  </select>
-
-  <textarea id="details"
-   placeholder="電話の内容（任意）"></textarea>
-
-  <button class="full" onclick="reportNumber()">
-   報告する
-  </button>
-
-  <p class="muted">
-   報告内容は現在この端末内だけに保存されます。
-   他の利用者には共有されません。
-  </p>
+ <div class="card"><h2>📢 迷惑電話を報告</h2><input id="reportNumber" type="tel" inputmode="tel" placeholder="電話番号">
+ <select id="category"><option>営業電話</option><option>詐欺の疑い</option><option>無言電話</option><option>しつこい勧誘</option><option>その他</option></select>
+ <textarea id="details" maxlength="1000" placeholder="電話の内容（任意・1000文字以内）"></textarea>
+ <button class="full" onclick="reportNumber()">報告する</button>
+ <p class="muted">送信内容は最初は「審査待ち」として保存されます。確認・承認された報告だけが検索結果に表示されます。個人名・住所などの個人情報は入力しないでください。</p><div id="reportMessage"></div>
  </div>
 </section>
-
-<section id="history" class="page">
- <div class="card">
-  <h2>📋 報告履歴</h2>
-  <div id="historyList"></div>
- </div>
-</section>
-
+<section id="history" class="page"><div class="card"><h2>📋 この端末からの投稿履歴</h2><div id="historyList"></div><p class="muted">この履歴は端末内に保存されます。審査状況の最新情報を示すものではありません。</p></div></section>
 </main>
-
-<nav>
- <button onclick="showPage('home')">ホーム</button>
- <button onclick="showPage('search')">番号検索</button>
- <button onclick="showPage('report')">情報投稿</button>
- <button onclick="showPage('history')">履歴</button>
-</nav>
-
+<nav><button onclick="showPage('home')">ホーム</button><button onclick="showPage('search')">番号検索</button><button onclick="showPage('report')">情報投稿</button><button onclick="showPage('history')">履歴</button></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const SUPABASE_URL = 'https://fqrcycsthmnwhvkmzowy.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_5OX1L-X4XG5lbzQ-_39rag_GjmrJ0Sg';
+let db = null;
+try {
+ if (window.supabase && window.supabase.createClient) {
+  db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+ }
+} catch (e) { console.error('Supabase initialization failed', e); }
 
 function getReports(){
- try{
-  const data=JSON.parse(
-   localStorage.getItem('cgReports')||'[]'
-  );
-  return Array.isArray(data)?data:[];
- }catch(e){
-  return [];
- }
+ try { const data=JSON.parse(localStorage.getItem('cgReports')||'[]'); return Array.isArray(data)?data:[]; }
+ catch(e){ return []; }
 }
-
-function saveReports(items){
- localStorage.setItem(
-  'cgReports',
-  JSON.stringify(items)
- );
-}
-
-function normalizeNumber(number){
- return number.replace(/\D/g,'');
-}
-
+function saveReports(items){ localStorage.setItem('cgReports',JSON.stringify(items)); }
+function normalizeNumber(number){ return String(number||'').replace(/[^0-9]/g,''); }
 function escapeHTML(value){
- return String(value||'').replace(
-  /[&<>"']/g,
-  c=>({
-   '&':'&amp;',
-   '<':'&lt;',
-   '>':'&gt;',
-   '"':'&quot;',
-   "'":'&#39;'
-  }[c])
- );
+ return String(value||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
-
 function showPage(id){
- document.querySelectorAll('.page')
-  .forEach(p=>p.classList.remove('active'));
-
- document.getElementById(id)
-  .classList.add('active');
-
- if(id==='history'){
-  showHistory();
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+ if(id==='history') showHistory();
+}
+async function checkConnection(){
+ const el=document.getElementById('connectionState');
+ if(!db){el.textContent='データベースに接続できません。通信環境を確認してください。';return;}
+ try {
+  const {error}=await db.from('published_reports').select('id').limit(1);
+  if(error) throw error;
+  el.textContent='データベースに接続しました。承認済みの報告情報を検索できます。';
+ } catch(e) {
+  console.error(e);
+  el.textContent='データベースへの接続を確認できません。時間をおいて再度お試しください。';
  }
 }
-
-function searchNumber(){
- const n=document.getElementById('number')
-  .value.trim();
-
+async function searchNumber(){
+ const raw=document.getElementById('number').value.trim();
  const result=document.getElementById('searchResult');
-
- if(!n){
-  result.textContent='電話番号を入力してください。';
-  return;
- }
-
+ const normalized=normalizeNumber(raw);
+ if(normalized.length<7||normalized.length>20){result.textContent='電話番号を確認してください。';return;}
+ result.textContent='検索しています…';
+ if(!db){result.textContent='データベースに接続できません。';return;}
+ try {
+  const {data,error}=await db.from('published_reports').select('id,phone_number,category,description,company_name,created_at').eq('phone_number',normalized).order('created_at',{ascending:false}).limit(50);
+  if(error) throw error;
+  if(!data||data.length===0){
+   result.innerHTML='<div class="result"><p>検索番号：'+escapeHTML(raw)+'</p><p class="safe">承認済みの報告は見つかりませんでした。</p></div>';
+   return;
+  }
+  result.innerHTML='<div class="result"><p>検索番号：'+escapeHTML(raw)+'</p><p class="warning">⚠ 報告情報が見つかりました</p><p>報告件数：'+data.length+'件</p>'+
+   data.map(x=>'<div class="result"><span class="tag">'+escapeHTML(x.category)+'</span><p>'+escapeHTML(x.description||'詳細なし')+'</p><p class="muted">'+escapeHTML(new Date(x.created_at).toLocaleString('ja-JP'))+'</p></div>').join('')+
+   '<p class="muted">※利用者からの報告です。内容の正確性や番号の安全性を保証するものではありません。</p></div>';
+ } catch(e) { console.error(e); result.textContent='検索に失敗しました。時間をおいて再度お試しください。'; }
+}
+async function reportNumber(){
+ const n=document.getElementById('reportNumber').value.trim();
  const normalized=normalizeNumber(n);
-
- if(normalized.length<7){
-  result.textContent='電話番号を確認してください。';
-  return;
- }
-
- const items=getReports().filter(
-  x=>normalizeNumber(x.number)===normalized
- );
-
- if(items.length===0){
-  result.innerHTML=`
-   <div class="result">
-    <p>検索番号：${escapeHTML(n)}</p>
-    <p class="safe">登録された報告はありません。</p>
-    <p class="muted">
-     ※安全な番号であることを保証するものではありません。
-    </p>
-   </div>`;
-  return;
- }
-
- result.innerHTML=`
-  <div class="result">
-   <p>検索番号：${escapeHTML(n)}</p>
-   <p class="warning">⚠ 報告情報が見つかりました</p>
-   <p>報告件数：${items.length}件</p>
-   ${items.map(x=>`
-    <div class="result">
-     <span class="tag">${escapeHTML(x.category)}</span>
-     <p>${escapeHTML(x.details||'詳細なし')}</p>
-     <p class="muted">${escapeHTML(x.date||'日時不明')}</p>
-    </div>
-   `).join('')}
-   <p class="muted">
-    ※端末内の投稿情報に基づく表示です。
-    内容の正確性は保証されません。
-   </p>
-  </div>`;
-}
-
-function reportNumber(){
- const n=document.getElementById('reportNumber')
-  .value.trim();
-
  const c=document.getElementById('category').value;
-
- const d=document.getElementById('details')
-  .value.trim();
-
- if(!n){
-  alert('電話番号を入力してください。');
-  return;
+ const d=document.getElementById('details').value.trim();
+ const msg=document.getElementById('reportMessage');
+ if(normalized.length<7||normalized.length>20){alert('電話番号を確認してください。');return;}
+ if(d.length>1000){alert('説明は1000文字以内で入力してください。');return;}
+ if(!db){msg.textContent='データベースに接続できないため送信できません。';return;}
+ msg.textContent='送信しています…';
+ try {
+  const {error}=await db.from('reports').insert({name:c,phone_number:normalized,category:c,description:d||null,status:'pending'});
+  if(error) throw error;
+  const items=getReports();
+  items.unshift({id:Date.now(),number:n,category:c,details:d,date:new Date().toLocaleString('ja-JP'),status:'審査待ち'});
+  try { saveReports(items); } catch(storageError) { console.warn('Local history not saved',storageError); }
+  msg.innerHTML='<div class="notice">報告を受け付けました。現在は審査待ちです。承認された後に検索結果へ表示されます。</div>';
+  document.getElementById('reportNumber').value='';
+  document.getElementById('details').value='';
+ } catch(e) {
+  console.error(e);
+  msg.textContent='送信できませんでした。通信状況を確認して再度お試しください。';
  }
-
- if(normalizeNumber(n).length<7){
-  alert('電話番号を確認してください。');
-  return;
- }
-
- const items=getReports();
-
- items.unshift({
-  id:Date.now(),
-  number:n,
-  category:c,
-  details:d,
-  date:new Date().toLocaleString('ja-JP')
- });
-
- try{
-  saveReports(items);
- }catch(e){
-  alert('保存できませんでした。端末の空き容量を確認してください。');
-  return;
- }
-
- alert('報告を端末内に保存しました。');
-
- document.getElementById('reportNumber').value='';
- document.getElementById('details').value='';
-
- showPage('history');
 }
-
 function showHistory(){
  const items=getReports();
  const el=document.getElementById('historyList');
-
- if(items.length===0){
-  el.textContent='まだ報告はありません。';
-  return;
- }
-
- el.innerHTML=items.map(x=>`
-  <div class="result">
-   <b>${escapeHTML(x.number)}</b>
-   <p><span class="tag">${escapeHTML(x.category)}</span></p>
-   <p>${escapeHTML(x.details||'詳細なし')}</p>
-   <p class="muted">${escapeHTML(x.date||'日時不明')}</p>
-   <button class="delete"
-    onclick="deleteReport(${Number(x.id)||0})">
-    この報告を削除
-   </button>
-  </div>
- `).join('');
+ if(items.length===0){el.textContent='この端末からの投稿履歴はまだありません。';return;}
+ el.innerHTML=items.map(x=>'<div class="result"><b>'+escapeHTML(x.number)+'</b><p><span class="tag">'+escapeHTML(x.category)+'</span> <span class="tag">'+escapeHTML(x.status||'端末内保存')+'</span></p><p>'+escapeHTML(x.details||'詳細なし')+'</p><p class="muted">'+escapeHTML(x.date||'日時不明')+'</p></div>').join('');
 }
-
-function deleteReport(id){
- if(!confirm('この報告を削除しますか？')){
-  return;
- }
-
- const items=getReports().filter(
-  x=>Number(x.id)!==id
- );
-
- try{
-  saveReports(items);
-  showHistory();
- }catch(e){
-  alert('削除できませんでした。');
- }
-}
-
+checkConnection();
 </script>
-
 </body>
 </html>
