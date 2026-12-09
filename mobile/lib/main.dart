@@ -1,0 +1,357 @@
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+const supabaseUrl = String.fromEnvironment('SUPABASE_URL', defaultValue: 'https://fqrcycsthmnwhvkmzowy.supabase.co');
+const supabaseKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY', defaultValue: 'sb_publishable_5OX1L-X4XG5lbzQ-_39rag_GjmrJ0Sg');
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseKey);
+  runApp(const CallGuardApp());
+}
+
+class CallGuardApp extends StatelessWidget {
+  const CallGuardApp({super.key});
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'Call Guard',
+    debugShowCheckedModeBanner: false,
+    theme: ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.dark,
+      scaffoldBackgroundColor: const Color(0xFF101827),
+      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF67D5FF), brightness: Brightness.dark),
+      cardTheme: CardThemeData(color: const Color(0xFF202E43), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true, fillColor: const Color(0xFF202E43),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+      ),
+    ),
+    home: const MainShell(),
+  );
+}
+
+class MainShell extends StatefulWidget {
+  const MainShell({super.key});
+  @override
+  State<MainShell> createState() => _MainShellState();
+}
+class _MainShellState extends State<MainShell> {
+  int index = 0;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Row(children: [
+      Icon(Icons.shield_outlined, color: Color(0xFF67D5FF)), SizedBox(width: 10),
+      Text('Call Guard', style: TextStyle(fontWeight: FontWeight.w800)),
+    ])),
+    body: IndexedStack(index: index, children: const [SearchPage(), ReportPage(), HistoryPage(), AccountPage()]),
+    bottomNavigationBar: NavigationBar(
+      selectedIndex: index,
+      onDestinationSelected: (v) => setState(() => index = v),
+      destinations: const [
+        NavigationDestination(icon: Icon(Icons.search), label: '番号検索'),
+        NavigationDestination(icon: Icon(Icons.campaign_outlined), label: '情報投稿'),
+        NavigationDestination(icon: Icon(Icons.history), label: '投稿履歴'),
+        NavigationDestination(icon: Icon(Icons.person_outline), label: 'アカウント'),
+      ],
+    ),
+  );
+}
+
+class SearchPage extends StatefulWidget {
+  const SearchPage({super.key});
+  @override
+  State<SearchPage> createState() => _SearchPageState();
+}
+class _SearchPageState extends State<SearchPage> {
+  final phone = TextEditingController();
+  bool loading = false;
+  bool searched = false;
+  String? error;
+  List<Map<String, dynamic>> results = [];
+  @override
+  void dispose() { phone.dispose(); super.dispose(); }
+
+  Future<void> search() async {
+    final number = normalizePhone(phone.text);
+    if (number.length < 7 || number.length > 20) {
+      setState(() => error = '電話番号を確認してください。'); return;
+    }
+    setState(() { loading = true; error = null; searched = true; results = []; });
+    try {
+      final rows = await Supabase.instance.client.from('published_reports')
+        .select('id,phone_number,category,description,company_name,created_at')
+        .eq('phone_number', number).order('created_at', ascending: false).limit(50);
+      if (!mounted) return;
+      setState(() => results = List<Map<String, dynamic>>.from(rows));
+    } catch (_) {
+      if (mounted) setState(() => error = '検索に失敗しました。通信状況を確認してください。');
+    } finally { if (mounted) setState(() => loading = false); }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(18), children: [
+    const IntroPanel(),
+    const SizedBox(height: 16),
+    Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('電話番号を検索', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 12),
+      TextField(controller: phone, keyboardType: TextInputType.phone, textInputAction: TextInputAction.search,
+        onSubmitted: (_) => search(), decoration: const InputDecoration(hintText: '電話番号を入力', prefixIcon: Icon(Icons.phone))),
+      const SizedBox(height: 12),
+      FilledButton.icon(onPressed: loading ? null : search,
+        icon: loading ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.search),
+        label: const Text('検索する')),
+      if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: const TextStyle(color: Colors.redAccent))),
+      if (searched && !loading && error == null) ...[
+        const SizedBox(height: 14),
+        if (results.isEmpty) const Notice(title: '承認済みの報告は見つかりませんでした', detail: '報告がない番号でも安全とは限りません。')
+        else ...[
+          Notice(title: '報告情報が見つかりました', detail: '報告件数：${results.length}件', warning: true),
+          ...results.map((r) => ReportCard(row: r)),
+        ],
+      ],
+    ]))),
+    const SizedBox(height: 10),
+    const Text('検索結果は利用者からの報告に基づきます。内容の正確性や番号の安全性を保証するものではありません。',
+      style: TextStyle(color: Colors.white60, fontSize: 12)),
+  ]);
+}
+
+class ReportPage extends StatefulWidget {
+  const ReportPage({super.key});
+  @override
+  State<ReportPage> createState() => _ReportPageState();
+}
+class _ReportPageState extends State<ReportPage> {
+  final phone = TextEditingController();
+  final details = TextEditingController();
+  String category = '営業電話';
+  String? message;
+  bool sending = false;
+  bool success = false;
+  static const categories = ['営業電話', '詐欺の疑い', '無言電話', 'しつこい勧誘', 'その他'];
+  @override
+  void dispose() { phone.dispose(); details.dispose(); super.dispose(); }
+
+  Future<void> submit() async {
+    final number = normalizePhone(phone.text);
+    final description = details.text.trim();
+    if (number.length < 7 || number.length > 20) {
+      setState(() { message = '電話番号を確認してください。'; success = false; }); return;
+    }
+    if (description.length > 1000) {
+      setState(() { message = '説明は1000文字以内で入力してください。'; success = false; }); return;
+    }
+    setState(() { sending = true; message = null; });
+    try {
+      final user = Supabase.instance.client.auth.currentUser;
+      await Supabase.instance.client.from('reports').insert({
+        'name': category, 'phone_number': number, 'category': category,
+        'description': description.isEmpty ? null : description,
+        'status': 'pending', 'user_id': user?.id,
+      });
+      if (!mounted) return;
+      setState(() { success = true; message = '報告を受け付けました。審査・承認後に検索結果へ表示されます。'; phone.clear(); details.clear(); });
+    } catch (_) {
+      if (mounted) setState(() { success = false; message = '送信できませんでした。通信状況を確認してください。'; });
+    } finally { if (mounted) setState(() => sending = false); }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(18), children: [
+    Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('迷惑電話を報告', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 8),
+      const Text('投稿内容は審査待ちとして保存され、承認後に公開されます。', style: TextStyle(color: Colors.white70)),
+      const SizedBox(height: 14),
+      TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: '電話番号', prefixIcon: Icon(Icons.phone))),
+      const SizedBox(height: 12),
+      DropdownButtonFormField<String>(initialValue: category, decoration: const InputDecoration(labelText: '報告カテゴリ'),
+        items: categories.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+        onChanged: (v) { if (v != null) setState(() => category = v); }),
+      const SizedBox(height: 12),
+      TextField(controller: details, maxLength: 1000, maxLines: 5,
+        decoration: const InputDecoration(labelText: '電話の内容（任意）', hintText: '個人名・住所などの個人情報は入力しないでください。')),
+      const SizedBox(height: 12),
+      SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: sending ? null : submit,
+        icon: sending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send),
+        label: const Text('報告を送信'))),
+      if (message != null) Padding(padding: const EdgeInsets.only(top: 12), child: Notice(title: message!, warning: !success)),
+    ]))),
+  ]);
+}
+
+class HistoryPage extends StatefulWidget {
+  const HistoryPage({super.key});
+  @override
+  State<HistoryPage> createState() => _HistoryPageState();
+}
+class _HistoryPageState extends State<HistoryPage> {
+  Future<List<Map<String, dynamic>>> load() async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return [];
+    final rows = await Supabase.instance.client.from('reports')
+      .select('id,phone_number,category,description,status,created_at')
+      .eq('user_id', user.id).order('created_at', ascending: false).limit(100);
+    return List<Map<String, dynamic>>.from(rows);
+  }
+  @override
+  Widget build(BuildContext context) {
+    if (Supabase.instance.client.auth.currentUser == null) {
+      return const Center(child: Padding(padding: EdgeInsets.all(28),
+        child: Notice(title: '履歴を見るにはログインしてください', detail: 'ログインすると自分の投稿と審査状況を確認できます。')));
+    }
+    return FutureBuilder<List<Map<String, dynamic>>>(future: load(), builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+      if (snapshot.hasError) return const Center(child: Text('履歴を読み込めませんでした。'));
+      final rows = snapshot.data ?? [];
+      if (rows.isEmpty) return const Center(child: Text('投稿履歴はまだありません。'));
+      return RefreshIndicator(onRefresh: () async => setState(() {}),
+        child: ListView.builder(padding: const EdgeInsets.all(18), itemCount: rows.length,
+          itemBuilder: (_, i) => ReportCard(row: rows[i], showStatus: true)));
+    });
+  }
+}
+
+class AccountPage extends StatefulWidget {
+  const AccountPage({super.key});
+  @override
+  State<AccountPage> createState() => _AccountPageState();
+}
+class _AccountPageState extends State<AccountPage> {
+  final email = TextEditingController();
+  final password = TextEditingController();
+  String? message;
+  bool busy = false;
+  @override
+  void dispose() { email.dispose(); password.dispose(); super.dispose(); }
+
+  Future<void> authenticate({required bool create}) async {
+    if (email.text.trim().isEmpty || password.text.length < 8) {
+      setState(() => message = 'メールアドレスと8文字以上のパスワードを入力してください。'); return;
+    }
+    setState(() { busy = true; message = null; });
+    try {
+      final auth = Supabase.instance.client.auth;
+      if (create) {
+        final response = await auth.signUp(email: email.text.trim(), password: password.text);
+        if (mounted) setState(() => message = response.session == null
+          ? '確認メールを送信しました。メール内のリンクから登録を完了してください。' : 'アカウントを作成しました。');
+      } else {
+        await auth.signInWithPassword(email: email.text.trim(), password: password.text);
+        if (mounted) setState(() => message = 'ログインしました。');
+      }
+    } on AuthException catch (e) {
+      if (mounted) setState(() => message = authMessage(e));
+    } catch (_) {
+      if (mounted) setState(() => message = '認証に失敗しました。時間をおいて再度お試しください。');
+    } finally { if (mounted) setState(() => busy = false); }
+  }
+  Future<void> resetPassword() async {
+    if (email.text.trim().isEmpty) { setState(() => message = 'メールアドレスを入力してください。'); return; }
+    try {
+      await Supabase.instance.client.auth.resetPasswordForEmail(email.text.trim());
+      if (mounted) setState(() => message = '再設定メールを送信しました。メールをご確認ください。');
+    } catch (_) { if (mounted) setState(() => message = '再設定メールを送信できませんでした。'); }
+  }
+  Future<void> logout() async {
+    await Supabase.instance.client.auth.signOut();
+    if (mounted) setState(() => message = 'ログアウトしました。');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = Supabase.instance.client.auth.currentUser;
+    return ListView(padding: const EdgeInsets.all(18), children: [
+      Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('アカウント', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 12),
+        if (user != null) ...[
+          const Icon(Icons.account_circle_outlined, size: 48),
+          Text(user.email ?? 'ログイン中'),
+          const SizedBox(height: 12),
+          FilledButton.tonal(onPressed: logout, child: const Text('ログアウト')),
+        ] else ...[
+          const Text('ログインすると投稿履歴をアカウントに保存できます。', style: TextStyle(color: Colors.white70)),
+          const SizedBox(height: 12),
+          TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'メールアドレス')),
+          const SizedBox(height: 10),
+          TextField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: 'パスワード（8文字以上）')),
+          const SizedBox(height: 12),
+          Wrap(spacing: 8, children: [
+            FilledButton(onPressed: busy ? null : () => authenticate(create: false), child: const Text('ログイン')),
+            OutlinedButton(onPressed: busy ? null : () => authenticate(create: true), child: const Text('新規登録')),
+            TextButton(onPressed: resetPassword, child: const Text('パスワード再設定')),
+          ]),
+        ],
+        if (busy) const LinearProgressIndicator(),
+        if (message != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(message!, style: const TextStyle(color: Color(0xFF67D5FF)))),
+      ]))),
+      const SizedBox(height: 12),
+      const Card(child: Padding(padding: EdgeInsets.all(18), child: Text('Call Guardは、利用者の報告を共有して迷惑電話への対応を支援するサービスです。報告の正確性や安全性を保証するものではありません。'))),
+    ]);
+  }
+}
+
+class IntroPanel extends StatelessWidget {
+  const IntroPanel({super.key});
+  @override
+  Widget build(BuildContext context) => const Card(child: Padding(padding: EdgeInsets.all(18),
+    child: Row(children: [
+      Icon(Icons.shield_outlined, size: 44, color: Color(0xFF67D5FF)), SizedBox(width: 14),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('迷惑電話から、あなたを守る。', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+        SizedBox(height: 5), Text('知らない番号を検索して、みんなの報告を確認しましょう。', style: TextStyle(color: Colors.white70)),
+      ])),
+    ])));
+}
+
+class Notice extends StatelessWidget {
+  const Notice({super.key, required this.title, this.detail, this.warning = false});
+  final String title;
+  final String? detail;
+  final bool warning;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(color: warning ? const Color(0xFF4B2C32) : const Color(0xFF263C54), borderRadius: BorderRadius.circular(12)),
+    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Icon(warning ? Icons.warning_amber_rounded : Icons.info_outline, color: warning ? Colors.orangeAccent : const Color(0xFF67D5FF)),
+      const SizedBox(width: 10), Expanded(child: Text(title + (detail == null ? '' : '\n$detail'))),
+    ]),
+  );
+}
+
+class ReportCard extends StatelessWidget {
+  const ReportCard({super.key, required this.row, this.showStatus = false});
+  final Map<String, dynamic> row;
+  final bool showStatus;
+  @override
+  Widget build(BuildContext context) {
+    final status = row['status']?.toString();
+    final label = switch (status) {
+      'pending' => '審査待ち', 'approved' => '承認済み', 'rejected' => '却下', _ => '状態不明'
+    };
+    final date = DateTime.tryParse(row['created_at']?.toString() ?? '');
+    return Card(margin: const EdgeInsets.only(top: 10), child: Padding(padding: const EdgeInsets.all(14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(row['phone_number']?.toString() ?? '', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        Wrap(spacing: 6, children: [
+          Chip(label: Text(row['category']?.toString() ?? 'その他')),
+          if (showStatus) Chip(label: Text(label)),
+        ]),
+        Text((row['description']?.toString().isNotEmpty ?? false) ? row['description'].toString() : '詳細なし'),
+        if (date != null) Text(date.toLocal().toString().substring(0, 16), style: const TextStyle(color: Colors.white60, fontSize: 12)),
+      ])));
+  }
+}
+
+String normalizePhone(String value) => value.replaceAll(RegExp(r'[^0-9]'), '');
+String authMessage(AuthException error) {
+  final message = error.message.toLowerCase();
+  if (message.contains('invalid login credentials')) return 'メールアドレスまたはパスワードが違います。';
+  if (message.contains('already registered')) return 'このメールアドレスは既に登録されています。';
+  if (message.contains('password')) return 'パスワードの条件を確認してください。';
+  return '認証に失敗しました。入力内容を確認してください。';
+}
