@@ -50,7 +50,7 @@ nav button{flex:1;padding:12px 3px;font-size:12px}
  <p class="muted">送信内容は最初は「審査待ち」として保存されます。確認・承認された報告だけが検索結果に表示されます。個人名・住所などの個人情報は入力しないでください。</p><div id="reportMessage"></div>
  </div>
 </section>
-<section id="history" class="page"><div class="card"><h2>📋 この端末からの投稿履歴</h2><div id="historyList"></div><p class="muted">この履歴は端末内に保存されます。審査状況の最新情報を示すものではありません。</p></div></section>
+<section id="history" class="page"><div class="card"><h2>📋 この端末からの投稿履歴</h2><div id="historyList"></div><p class="muted">ログイン中はアカウントに保存された投稿履歴と審査状況を表示します。ログアウト中はこの端末に保存された履歴のみ表示します。</p></div></section>
 </main>
 <nav><button onclick="showPage('home')">ホーム</button><button onclick="showPage('search')">番号検索</button><button onclick="showPage('report')">情報投稿</button><button onclick="showPage('history')">履歴</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
