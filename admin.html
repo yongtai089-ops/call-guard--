@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Call Guard 管理者</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101827;color:#fff;font-family:sans-serif}
+header{padding:22px;background:#17243a;border-bottom:1px solid #30445d}header h1{margin:0;color:#67d5ff;font-size:23px}
+main{max-width:760px;margin:auto;padding:18px}.card{background:#202e43;border-radius:14px;padding:18px;margin:14px 0}
+h2{font-size:18px;margin-top:0}input{width:100%;padding:13px;border:0;border-radius:8px;margin:7px 0;font-size:16px}
+button{border:0;border-radius:8px;padding:12px 15px;color:#fff;font-weight:bold;cursor:pointer;margin:5px 5px 5px 0}
+.primary{background:#168bc0}.approve{background:#168553}.reject{background:#a83d48}.secondary{background:#52657c}
+.full{width:100%}.muted{color:#afbed0;font-size:13px}.notice{background:#263c54;padding:12px;border-radius:8px;font-size:14px;white-space:pre-wrap}
+.item{background:#34445a;border-radius:10px;padding:14px;margin:12px 0;overflow-wrap:anywhere}.tag{display:inline-block;background:#405b78;border-radius:5px;padding:4px 8px;font-size:12px}
+#dashboard{display:none}.row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1}
+</style>
+</head>
+<body>
+<header><h1>🛡 Call Guard 管理者画面</h1><p class="muted">投稿内容の確認・承認・却下</p></header>
+<main>
+<section class="card" id="loginCard">
+<h2>管理者ログイン</h2>
+<input id="email" type="email" autocomplete="username" placeholder="メールアドレス">
+<input id="password" type="password" autocomplete="current-password" placeholder="パスワード">
+<div class="row"><button class="primary" onclick="login()">ログイン</button><button class="secondary" onclick="register()">アカウント作成</button></div>
+<p class="muted">アカウントを作成しただけでは管理者権限は付与されません。運営側で権限を登録したアカウントのみ審査機能を利用できます。</p>
+<div id="authMessage" class="notice">ログインしてください。</div>
+</section>
+<section id="dashboard">
+<div class="card">
+<div class="row"><h2 style="flex:1">審査待ちの投稿</h2><button class="secondary" onclick="loadReports()">再読み込み</button><button class="secondary" onclick="logout()">ログアウト</button></div>
+<div id="adminMessage" class="notice">権限を確認しています…</div>
+<div id="reports"></div>
+</div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL='https://fqrcycsthmnwhvkmzowy.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_5OX1L-X4XG5lbzQ-_39rag_GjmrJ0Sg';
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const $=id=>document.getElementById(id);
+function escapeHTML(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function login(){
+ $('authMessage').textContent='ログインしています…';
+ const {error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+ if(error){$('authMessage').textContent='ログインできませんでした。メールアドレスとパスワードを確認してください。';return;}
+ await checkAdmin();
+}
+async function register(){
+ $('authMessage').textContent='アカウントを作成しています…';
+ const {data,error}=await client.auth.signUp({email:$('email').value.trim(),password:$('password').value});
+ if(error){$('authMessage').textContent='登録できませんでした。入力内容とメール確認設定を確認してください。';return;}
+ $('authMessage').textContent=data.session
+ ?'アカウントを作成しました。管理者権限はまだありません。運営側で権限登録が必要です。'
+ :'確認メールを送信しました。メール内のリンクから登録を完了してください。管理者権限は別途必要です。';
+}
+async function checkAdmin(){
+ $('loginCard').style.display='none';$('dashboard').style.display='block';
+ $('adminMessage').textContent='管理者権限を確認しています…';
+ const {data,error}=await client.rpc('admin_list_pending_reports');
+ if(error){
+  $('adminMessage').textContent=error.code==='42501'
+   ?'このアカウントには管理者権限がありません。アカウント作成後、運営側で管理者登録が必要です。'
+   :'審査一覧を取得できませんでした。再ログインしてお試しください。';
+  $('reports').innerHTML='';return;
+ }
+ renderReports(data||[]);
+}
+function renderReports(items){
+ $('adminMessage').textContent='審査待ち：'+items.length+'件（最大200件）';
+ if(!items.length){$('reports').innerHTML='<p class="muted">現在、審査待ちの投稿はありません。</p>';return;}
+ $('reports').innerHTML=items.map(r=>'<article class="item"><span class="tag">'+escapeHTML(r.category||'その他')+'</span><h3>'+escapeHTML(r.phone_number)+'</h3><p>'+escapeHTML(r.description||'説明なし')+'</p><p class="muted">投稿日時：'+escapeHTML(new Date(r.created_at).toLocaleString('ja-JP'))+'</p><button class="approve" onclick="review('+Number(r.id)+',\'approved\')">承認する</button><button class="reject" onclick="review('+Number(r.id)+',\'rejected\')">却下する</button></article>').join('');
+}
+async function loadReports(){await checkAdmin();}
+async function review(id,status){
+ const label=status==='approved'?'承認':'却下';
+ if(!confirm('この投稿を'+label+'しますか？'))return;
+ const {data,error}=await client.rpc('admin_review_report',{p_report_id:id,p_status:status});
+ if(error){alert('処理に失敗しました。管理者権限を確認してください。');return;}
+ if(data!==true){alert('この投稿は既に処理済みか、見つかりません。');}
+ await loadReports();
+}
+async function logout(){
+ await client.auth.signOut();$('dashboard').style.display='none';$('loginCard').style.display='block';$('authMessage').textContent='ログアウトしました。';
+}
+(async()=>{
+ const {data}=await client.auth.getSession();
+ if(data.session) await checkAdmin();
+})();
+</script>
+</body>
+</html>
