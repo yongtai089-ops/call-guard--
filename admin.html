@@ -84,7 +84,7 @@ async function review(id,status){
  const label=status==='approved'?'承認':'却下';
  if(!confirm('この投稿を'+label+'しますか？'))return;
  const {data,error}=await client.from('reports').update({status}).eq('id',id).eq('status','pending').select('id').maybeSingle();
- if(error){alert('処理に失敗しました。管理者権限を確認してください。');return;}
+ if(error){alert('処理に失敗しました。\\n'+(error.message||'')+'\\n'+(error.details||'')+'\\n'+(error.hint||'')+'\\nコード：'+(error.code||''));return;}
  if(!data){alert('この投稿は既に処理済みか、見つかりません。');}
  await loadReports();
 }
