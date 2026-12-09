@@ -1,0 +1,32 @@
+name: Mobile app validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - mobile/flutter-foundation
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/mobile-build.yml'
+
+jobs:
+  android-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Generate Android platform project
+        run: flutter create --project-name app --org jp.callguard --platforms android --no-pub "$RUNNER_TEMP/call_guard_platform"
+      - name: Attach generated Android project
+        run: cp -R "$RUNNER_TEMP/call_guard_platform/android" mobile/android
+      - name: Resolve packages
+        working-directory: mobile
+        run: flutter pub get
+      - name: Analyze Dart source
+        working-directory: mobile
+        run: flutter analyze
+      - name: Build Android App Bundle
+        working-directory: mobile
+        run: flutter build appbundle --release --dart-define=SUPABASE_URL=https://fqrcycsthmnwhvkmzowy.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_5OX1L-X4XG5lbzQ-_39rag_GjmrJ0Sg
