@@ -36,7 +36,7 @@ nav button{flex:1;padding:12px 3px;font-size:12px}
 <main>
 <section id="home" class="page active">
  <div class="card"><h2>電話の安全を守ろう</h2><p>知らない電話番号を検索して、みんなの報告情報を確認しましょう。</p><p class="muted">投稿内容は確認・審査後に検索結果へ反映されます。</p></div>
- <div class="card" id="accountCard"><h2>👤 アカウント</h2><p class="muted">アカウントを作成すると、投稿をあなたのアカウントに関連付けられます。</p><input id="accountEmail" type="email" autocomplete="username" placeholder="メールアドレス"><input id="accountPassword" type="password" autocomplete="new-password" placeholder="パスワード（8文字以上）"><div style="display:flex;gap:8px;flex-wrap:wrap"><button onclick="signInUser()">ログイン</button><button onclick="signUpUser()">新規登録</button><button onclick="signOutUser()">ログアウト</button></div><div id="accountState" class="notice">ログインしていません。匿名でも検索・投稿できます。</div></div>
+ <div class="card" id="accountCard"><h2>👤 アカウント</h2><p class="muted">アカウントを作成すると、投稿をあなたのアカウントに関連付けられます。</p><input id="accountEmail" type="email" autocomplete="username" placeholder="メールアドレス"><input id="accountPassword" type="password" autocomplete="new-password" placeholder="パスワード（8文字以上）"><div style="display:flex;gap:8px;flex-wrap:wrap"><button onclick="signInUser()">ログイン</button><button onclick="signUpUser()">新規登録</button><button onclick="resetPasswordUser()">パスワード再設定</button><button onclick="signOutUser()">ログアウト</button></div><div id="accountState" class="notice">ログインしていません。匿名でも検索・投稿できます。</div></div>
  <div class="card"><h2>主な機能</h2><p>🔎 電話番号の検索</p><p>📢 迷惑電話の情報投稿</p><p>📋 この端末からの投稿履歴</p><div id="connectionState" class="notice">データベースに接続しています…</div></div>
 </section>
 <section id="search" class="page">
@@ -88,6 +88,14 @@ async function signInUser(){
  const {data,error}=await db.auth.signInWithPassword({email,password});
  if(error){alert('ログインできませんでした。メールアドレスとパスワードを確認してください。');return;}
  renderAccount(data.session);
+}
+async function resetPasswordUser(){
+ if(!db){alert('データベースに接続できません。');return;}
+ const email=document.getElementById('accountEmail').value.trim();
+ if(!email){alert('登録済みのメールアドレスを入力してください。');return;}
+ const {error}=await db.auth.resetPasswordForEmail(email);
+ if(error){alert('再設定メールを送信できませんでした。時間をおいてお試しください。');return;}
+ alert('パスワード再設定メールを送信しました。メールをご確認ください。');
 }
 async function signOutUser(){
  if(!db)return;
@@ -170,10 +178,22 @@ async function reportNumber(){
   msg.textContent='送信できませんでした。通信状況を確認して再度お試しください。';
  }
 }
-function showHistory(){
- const items=getReports();
+async function showHistory(){
  const el=document.getElementById('historyList');
- if(items.length===0){el.textContent='この端末からの投稿履歴はまだありません。';return;}
+ if(db){
+  const {data:sessionData}=await db.auth.getSession();
+  const user=sessionData.session?.user;
+  if(user){
+   el.textContent='アカウントの投稿履歴を読み込んでいます…';
+   const {data,error}=await db.from('reports').select('id,phone_number,category,description,status,created_at').eq('user_id',user.id).order('created_at',{ascending:false}).limit(100);
+   if(error){console.error(error);el.textContent='投稿履歴を取得できませんでした。時間をおいて再度お試しください。';return;}
+   if(!data||data.length===0){el.textContent='このアカウントからの投稿履歴はまだありません。';return;}
+   el.innerHTML=data.map(x=>'<div class="result"><b>'+escapeHTML(x.phone_number)+'</b><p><span class="tag">'+escapeHTML(x.category)+'</span> <span class="tag">'+escapeHTML(x.status==='pending'?'審査待ち':x.status==='approved'?'承認済み':'却下')+'</span></p><p>'+escapeHTML(x.description||'詳細なし')+'</p><p class="muted">'+escapeHTML(new Date(x.created_at).toLocaleString('ja-JP'))+'</p></div>').join('');
+   return;
+  }
+ }
+ const items=getReports();
+ if(items.length===0){el.textContent='ログインするとアカウントに紐づく投稿履歴を確認できます。';return;}
  el.innerHTML=items.map(x=>'<div class="result"><b>'+escapeHTML(x.number)+'</b><p><span class="tag">'+escapeHTML(x.category)+'</span> <span class="tag">'+escapeHTML(x.status||'端末内保存')+'</span></p><p>'+escapeHTML(x.details||'詳細なし')+'</p><p class="muted">'+escapeHTML(x.date||'日時不明')+'</p></div>').join('');
 }
 checkConnection();
