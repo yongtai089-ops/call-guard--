@@ -217,6 +217,46 @@ class HistoryPage extends StatefulWidget {
   State<HistoryPage> createState() => _HistoryPageState();
 }
 class _HistoryPageState extends State<HistoryPage> {
+  Future<void> deleteOwnReport(int id) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('投稿を削除しますか？'),
+        content: const Text('この投稿を削除します。承認済みの場合、公開検索結果からも削除されます。この操作は取り消せません。'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('キャンセル')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('削除する')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return;
+    try {
+      final deleted = await Supabase.instance.client.from('reports')
+        .delete().eq('id', id).eq('user_id', user.id).select('id');
+      if (!mounted) return;
+      if (deleted.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('削除できませんでした。ログイン状態を確認してください。')),
+        );
+        return;
+      }
+      await refreshCallCache();
+      if (!mounted) return;
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('投稿を削除しました。')),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('削除に失敗しました。通信状況を確認してください。')),
+        );
+      }
+    }
+  }
+
   Future<List<Map<String, dynamic>>> load() async {
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null) return [];
@@ -246,7 +286,17 @@ class _HistoryPageState extends State<HistoryPage> {
             child: ListView(children: const [SizedBox(height: 180), Center(child: Text('投稿履歴はまだありません。'))]));
           return RefreshIndicator(onRefresh: () async { if (mounted) setState(() {}); },
             child: ListView.builder(padding: const EdgeInsets.all(18), itemCount: rows.length,
-              itemBuilder: (_, i) => ReportCard(row: rows[i], showStatus: true)));
+              itemBuilder: (_, i) {
+                final id = (rows[i]['id'] as num).toInt();
+                return Column(children: [
+                  ReportCard(row: rows[i], showStatus: true),
+                  Align(alignment: Alignment.centerRight, child: TextButton.icon(
+                    onPressed: () => deleteOwnReport(id),
+                    icon: const Icon(Icons.delete_outline),
+                    label: const Text('この投稿を削除'),
+                  )),
+                ]);
+              }));
         });
     });
 }
