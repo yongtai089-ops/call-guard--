@@ -155,6 +155,9 @@ async function searchNumber(){
  result.textContent='Call Guardと公開情報を検索しています…';
  if(!db){result.textContent='データベースに接続できません。';return;}
  try {
+  const rpcPromise=db.rpc('lookup_published_phone_reports',{p_phone:raw})
+   .then(({data,error})=>({data:data||[],error}))
+   .catch(error=>({data:[],error}));
   const internalPromise=db.from('published_reports')
    .select('id,phone_number,category,description,company_name,created_at')
    .in('phone_number',phoneSearchVariants(normalized))
@@ -165,10 +168,11 @@ async function searchNumber(){
    .order('last_seen_at',{ascending:false}).limit(30)
    .then(({data,error})=>({data:data||[],error}))
    .catch(error=>({data:[],error}));
-  const [internal,external]=await Promise.all([internalPromise,externalPromise]);
+  const [rpcResult,internal,external]=await Promise.all([rpcPromise,internalPromise,externalPromise]);
   if(internal.error) throw internal.error;
+  if(rpcResult.error) console.warn('Normalized public lookup is not available; using exact-format fallback',rpcResult.error);
   if(external.error) console.warn('External public data is not available yet',external.error);
-  const reports=internal.data||[];
+  const reports=(rpcResult.data&&rpcResult.data.length)?rpcResult.data:(internal.data||[]);
   const publicRecords=external.data||[];
   const googleUrl='https://www.google.com/search?q='+encodeURIComponent('電話番号 '+raw+' 迷惑電話');
   let html='<div class="result"><p>検索番号：'+escapeHTML(raw)+'</p>';
