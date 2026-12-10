@@ -58,6 +58,9 @@ AndroidのGoogle Play向けビルドではtargetSdk 36以上が必要です。
 ## バックエンド
 既存のSupabaseプロジェクトを利用します。フロントエンドにはPublishable Keyのみを使用し、Secret/Service Role Keyは絶対に含めないでください。
 
+- 課金準備用の非公開テーブル `private.play_subscription_entitlements` / `private.play_rtdn_events` を作成済み。RLS有効、anon/authenticatedの直接参照不可を検証済み。
+- 課金の全体設計・未実装項目は [Google Play Billing implementation plan](../docs/GOOGLE_PLAY_BILLING_IMPLEMENTATION_PLAN.md) を参照。テーブル作成SQLの参照記録は [SUPABASE_BILLING_SCHEMA.sql](../docs/SUPABASE_BILLING_SCHEMA.sql)。
+
 
 ## アカウント削除のバックエンド
 - Supabase Edge Function: `delete-account`（有効、JWT検証必須）
