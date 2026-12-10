@@ -1,7 +1,7 @@
 name: Mobile app validation
 
 concurrency:
-  group: call-guard-android-build
+  group: call-guard-android-build-v2
   cancel-in-progress: true
 
 on:
