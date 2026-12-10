@@ -29,6 +29,29 @@ void main() {
     });
   });
 
+  group('reportSubmissionError', () {
+    test('explains authenticated user rate limit', () {
+      expect(
+        reportSubmissionError('report_rate_limit_user'),
+        '報告は1時間に5件までです。時間をおいて再度お試しください。',
+      );
+    });
+
+    test('explains anonymous phone rate limit', () {
+      expect(
+        reportSubmissionError('report_rate_limit_anonymous_phone'),
+        '同じ電話番号への匿名報告は1時間に3件までです。時間をおいて再度お試しください。',
+      );
+    });
+
+    test('does not expose unknown server errors', () {
+      expect(
+        reportSubmissionError('internal database details'),
+        '送信できませんでした。入力内容と通信状況を確認してください。',
+      );
+    });
+  });
+
   group('authMessage', () {
     test('provides a safe Japanese message for invalid credentials', () {
       expect(
