@@ -228,7 +228,7 @@ Deno.serve(async (req: Request) => {
     const expiryTime = typeof item.expiryTime === "string" ? item.expiryTime : null;
     const autoRenewEnabled =
       typeof item.autoRenewingPlan?.autoRenewEnabled === "boolean"
-        ? item.autoRenewingPlan.autoRenewingPlan.autoRenewEnabled
+        ? item.autoRenewingPlan.autoRenewEnabled
         : null;
 
     const { error: saveError } = await admin.rpc("upsert_play_subscription_entitlement", {
