@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:call_guard/main.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
   group('normalizePhone', () {
@@ -19,7 +20,7 @@ void main() {
   group('authMessage', () {
     test('provides a safe Japanese message for invalid credentials', () {
       expect(
-        authMessage(const AuthException('Invalid login credentials')),
+        authMessage(AuthException('Invalid login credentials')),
         'メールアドレスまたはパスワードが違います。',
       );
     });
