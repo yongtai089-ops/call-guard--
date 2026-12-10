@@ -109,8 +109,15 @@ class MainActivity : Activity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQUEST_NOTIFICATIONS) {
-            // Notification permission is optional; continue to the Android call-screening role request either way.
-            launchScreeningRoleRequest()
+            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+                launchScreeningRoleRequest()
+            } else {
+                Toast.makeText(
+                    this,
+                    "通知が許可されていないため、着信識別機能は有効にしません。通知を許可してから再度設定してください。",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
         }
     }
 
