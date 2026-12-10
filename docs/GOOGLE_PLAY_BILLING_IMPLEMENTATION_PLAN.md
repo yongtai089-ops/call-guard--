@@ -14,7 +14,7 @@
 
 ## 2. アプリ側
 
-Flutter公式 `in_app_purchase 3.3.1` とAndroid実装 `in_app_purchase_android 0.5.5` を採用。Android実装0.5.5はDart 3.12 / Flutter 3.44以上を要求するため、CIはFlutter stableを使用し、pubspecのSDK制約をDart 3.10以上としている。
+Flutter公式 `in_app_purchase 3.3.1` とAndroid実装 `in_app_purchase_android 0.5.5` を採用。Android実装0.5.5はDart 3.12 / Flutter 3.44以上を要求するため、CIはFlutter stableを使用し、`mobile/pubspec.yaml` のDart SDK制約は `>=3.13.0 <4.0.0` としている。
 
 アプリ側の責務：
 1. ログイン済みユーザーにのみ購入・復元UIを提供する。
