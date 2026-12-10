@@ -13,7 +13,7 @@
 - Supabase状態：`ACTIVE_HEALTHY`
 - Supabaseデータベースリージョン：Singapore (`ap-southeast-1`)
 - 公開報告、本人の投稿履歴、管理者審査、レート制限、アカウント削除用Edge Functionを確認
-- Androidネイティブ着信識別インストーラー、Dart解析、Flutterテスト、課金Edge Functionの型チェック、AAB生成・成果物アップロードをCIで確認済み（2026-12-10、run `48513236614`、artifact `16387846922`、AAB SHA-256 `3031473abc0de3986236d3401accb786be5c3b827fd902fef172a05bd11beed0`）。AABはAndroid Debug証明書で署名されたCI検証用であり、Google Play用アップロード鍵／Play App Signingの公開用成果物ではない。Pixel等の実機QAを進めやすくするため、次回CIから別途 `call-guard-android-qa-apk` を生成・保管する（Android Debug証明書による試験専用APK）。
+- Androidネイティブ着信識別インストーラー、Dart解析、Flutterテスト、課金Edge Functionの型チェック、AAB・QA APKの生成と成果物アップロードをCIで確認済み（2026-12-10、run `48514827426`、commit `b62523bc8a6c6bdf02df36269a9f44975b3f5b77`）。QA APK artifact `16389785639`（APK SHA-256 `3a3594e62d11a45dbeff555ee401f2838282c1bfcbddfd26e8050fe4511a65d1`）、AAB artifact `16389130974`（AAB SHA-256 `d47f6ac8e407338f3e3f1ce9ce6247382b76afd0ce65c78d1d8e70cb0116ab85`）。ZIP整合性検査は両方成功。成果物は2026-12-24まで保管予定。APKとAABはCI検証用のAndroid Debug証明書による試験成果物であり、Google Play用アップロード鍵／Play App Signingの公開用成果物ではない。
 - 着信識別サービスは着信を即時許可し、番号が一致した場合に通知する設計。自動拒否・消音を行わない
 - 通話履歴・連絡先の読み取り権限は要求しない
 - 管理者監査ログの外部キーを `ON DELETE SET NULL` に変更し、管理者がアカウント削除しても監査イベントを保持し、識別子のみ匿名化するマイグレーションを適用済み
@@ -65,7 +65,7 @@
 - 想定外の無料期間、複数の追加価格フェーズ、月額以外の請求期間は購入候補から除外する。
 - 購入検証APIはContent-Lengthヘッダーを信用せず、実際に読み取った本文のUTF-8バイト数を12,000バイト以下に制限し、JSONオブジェクト以外を拒否する。
 - Google Play RTDNは、イベント処理結果のDB保存に失敗した場合に成功応答（204）を返さず、Pub/Sub側の再配信につなげる。
-- 価格フェーズの判定はFlutterのユニットテストで検証済み。最新コードのCI run `48513236614` でAAB生成・アップロードも成功済み。ただし実機・Play Consoleでの課金試験は未実施。
+- 価格フェーズの判定はFlutterのユニットテストで検証済み。最新コードのCI run `48514827426` でAABとQA APKの生成・アップロードも成功済み。ただし実機・Play Consoleでの課金試験は未実施。
 - 実際の30日無料トライアル適格性、680円の日本向け価格、Play Consoleのオファー条件は、Play Console内部テストでの確認が必要。コード上の判定だけでは販売設定を保証しない。
 
 ## 課金・価格に関する注意
