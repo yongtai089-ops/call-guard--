@@ -250,6 +250,7 @@ class _CallProtectionPanelState extends State<CallProtectionPanel> with WidgetsB
   bool supported = false;
   bool enabled = false;
   bool busy = true;
+  bool postRoleSetupDone = false;
   String status = '端末の対応状況を確認しています。';
 
   @override
@@ -269,7 +270,8 @@ class _CallProtectionPanelState extends State<CallProtectionPanel> with WidgetsB
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       checkStatus().then((_) async {
-        if (enabled) {
+        if (enabled && !postRoleSetupDone) {
+          postRoleSetupDone = true;
           await callGuardChannel.invokeMethod('requestNotificationPermission');
           await refreshCallCache();
         }
