@@ -4,6 +4,9 @@ concurrency:
   group: call-guard-android-build-v2
   cancel-in-progress: true
 
+permissions:
+  contents: write
+
 on:
   workflow_dispatch:
   push:
@@ -42,6 +45,15 @@ jobs:
           path: mobile/pubspec.lock
           if-no-files-found: error
           retention-days: 14
+      - name: Commit resolved Flutter dependency lock
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mobile/pubspec.lock
+          if ! git diff --cached --quiet; then
+            git commit -m "Lock Flutter dependencies"
+            git push origin HEAD:mobile/flutter-foundation
+          fi
       - name: Analyze Dart source
         working-directory: mobile
         run: flutter analyze
