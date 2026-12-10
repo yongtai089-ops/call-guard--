@@ -541,6 +541,7 @@ class _AccountPageState extends State<AccountPage> {
       if (mounted) setState(() => message = '再設定メールを送信しました。メールをご確認ください。');
     } catch (_) { if (mounted) setState(() => message = '再設定メールを送信できませんでした。'); }
   }
+  // Destructive account removal is performed only by the JWT-verified server function.
   Future<void> deleteAccount() async {
     final confirmed = await showDialog<bool>(
       context: context,
