@@ -5,7 +5,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: read
 
 on:
   workflow_dispatch:
@@ -37,23 +37,7 @@ jobs:
         run: python3 -m unittest discover -s mobile/tooling/tests -v
       - name: Resolve packages
         working-directory: mobile
-        run: flutter pub get
-      - name: Upload resolved Flutter dependency lock
-        uses: actions/upload-artifact@v4
-        with:
-          name: call-guard-pubspec-lock
-          path: mobile/pubspec.lock
-          if-no-files-found: error
-          retention-days: 14
-      - name: Commit resolved Flutter dependency lock
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add mobile/pubspec.lock
-          if ! git diff --cached --quiet; then
-            git commit -m "Lock Flutter dependencies"
-            git push origin HEAD:mobile/flutter-foundation
-          fi
+        run: flutter pub get --enforce-lockfile
       - name: Analyze Dart source
         working-directory: mobile
         run: flutter analyze
