@@ -1,15 +1,29 @@
 package jp.callguard.app
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.os.Build
 import android.telecom.Call
 import android.telecom.CallScreeningService
+import androidx.core.app.NotificationCompat
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Safe first-stage implementation.
- * Unknown or unverified callers are always allowed. No call is blocked until
- * a verified reputation policy and false-positive review process are shipped.
+ * Looks up only public, administrator-approved reports.
+ * Calls are always allowed; lookup results only produce an alert.
  */
 class CallGuardScreeningService : CallScreeningService() {
+    private val executor = Executors.newFixedThreadPool(2)
+    private val notificationIds = AtomicInteger(1000)
+
+    override fun onCreate() {
+        super.onCreate()
+        createNotificationChannel()
+    }
+
     override fun onScreenCall(callDetails: Call.Details) {
+        // Respond immediately; a network request must never delay or reject a call.
         val response = CallResponse.Builder()
             .setDisallowCall(false)
             .setRejectCall(false)
@@ -17,5 +31,43 @@ class CallGuardScreeningService : CallScreeningService() {
             .setSkipNotification(false)
             .build()
         respondToCall(callDetails, response)
+
+        val number = callDetails.handle?.schemeSpecificPart ?: return
+        executor.execute {
+            val match = SupabasePublicLookup.find(number) ?: return@execute
+            showMatchNotification(number, match)
+        }
     }
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val manager = getSystemService(NotificationManager::class.java)
+            manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, "着信時の注意情報", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "承認済みの迷惑電話情報が見つかった場合に通知します。"
+            })
+        }
+    }
+
+    private fun showMatchNotification(number: String, match: CallerMatch) {
+        val manager = getSystemService(NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        val suffix = number.filter { it.isDigit() }.takeLast(4)
+        val detail = listOf(match.company, match.category).filter { it.isNotBlank() }.joinToString("・").ifBlank { "承認済みの注意情報があります" }
+        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle("Call Guard：注意情報あり")
+            .setContentText("末尾$suffix：$detail")
+            .setStyle(NotificationCompat.BigTextStyle().bigText("$detail\n${match.description.take(180)}\n通話は自動拒否していません。"))
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+            .build()
+        manager.notify(notificationIds.incrementAndGet(), notification)
+    }
+
+    override fun onDestroy() {
+        executor.shutdownNow()
+        super.onDestroy()
+    }
+
+    companion object { private const val CHANNEL_ID = "call_guard_caller_alerts" }
 }
