@@ -597,13 +597,14 @@ class _AccountPageState extends State<AccountPage> {
       if (response.status != 200 || data is! Map || data['success'] != true) {
         throw Exception('Account deletion was not confirmed by the server.');
       }
-      // Remove any deleted, user-owned approved numbers from this device's local cache.
-      await refreshCallCache();
+      // The server has already deleted the Auth identity. Clear the stale local
+      // session first, then refresh the public cache using the anonymous client.
       try {
         await Supabase.instance.client.auth.signOut(scope: SignOutScope.local);
       } catch (_) {
-        // The Auth identity has already been deleted; clear local UI state below.
+        // The Auth identity has already been deleted; continue with cache refresh.
       }
+      await refreshCallCache();
       if (mounted) {
         setState(() {
           busy = false;
