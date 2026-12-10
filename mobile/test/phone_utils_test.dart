@@ -25,6 +25,16 @@ void main() {
       expect(normalizePhone('03-1234-5678'), '0312345678');
     });
 
+    test('does not rewrite non-Japanese international prefixes', () {
+      expect(normalizePhone('+1 202-555-0100'), '12025550100');
+      expect(normalizePhone('+44 20 7946 0958'), '442079460958');
+    });
+
+    test('handles Japanese country prefix with punctuation and full-width separators', () {
+      expect(normalizePhone('+81（0）90－1234－5678'), '09012345678');
+      expect(normalizePhone('0081-3-1234-5678'), '0312345678');
+    });
+
     test('returns empty for non-numeric input', () {
       expect(normalizePhone('abc-+-()'), '');
     });
@@ -37,6 +47,14 @@ void main() {
 
     test('does not add a Japanese country prefix to unrelated input', () {
       expect(phoneSearchVariants('12345678'), ['12345678']);
+    });
+
+    test('keeps search variants unique and ordered for domestic numbers', () {
+      final variants = phoneSearchVariants('0312345678');
+      expect(variants.toSet().length, variants.length);
+      expect(variants.first, '0312345678');
+      expect(variants, contains('81312345678'));
+      expect(variants, contains('0081312345678'));
     });
   });
 
