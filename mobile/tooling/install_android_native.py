@@ -42,6 +42,21 @@ class MainActivity : FlutterActivity() {
     private val channelName = "jp.callguard/native"
     private val roleRequestCode = 7401
     private val notificationRequestCode = 7402
+    private var notificationPermissionResult: MethodChannel.Result? = null
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == notificationRequestCode) {
+            notificationPermissionResult?.success(
+                grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
+            )
+            notificationPermissionResult = null
+        }
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -76,14 +91,22 @@ class MainActivity : FlutterActivity() {
                             }
                         }
                     }
+                    "hasNotificationPermission" -> {
+                        result.success(
+                            Build.VERSION.SDK_INT < 33 ||
+                                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+                        )
+                    }
                     "requestNotificationPermission" -> {
-                        if (Build.VERSION.SDK_INT >= 33 &&
-                            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                        if (Build.VERSION.SDK_INT < 33 ||
+                            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+                            result.success(true)
+                        } else {
+                            notificationPermissionResult = result
                             requestPermissions(
                                 arrayOf(Manifest.permission.POST_NOTIFICATIONS), notificationRequestCode
                             )
                         }
-                        result.success(true)
                     }
                     "updateCallCache" -> {
                         val values = call.arguments as? List<*>
