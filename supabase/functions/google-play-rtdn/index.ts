@@ -10,7 +10,11 @@ type ServiceAccount = {
 const googleJwks = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
 
 function response(status: number, body = "") {
-  return new Response(body, { status, headers: { "Content-Type": "text/plain" } });
+  // Fetch forbids a response body for 204/304; Pub/Sub requires a clean 204 ack.
+  return new Response(status === 204 || status === 304 ? null : body, {
+    status,
+    headers: { "Content-Type": "text/plain" },
+  });
 }
 
 function base64Url(bytes: Uint8Array): string {
