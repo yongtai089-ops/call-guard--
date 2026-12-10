@@ -75,3 +75,37 @@
 ## 署名・成果物に関する注意
 
 CIで生成されたAABはビルド検証用。Google Play用のアップロード鍵による署名とPlay App Signingの設定が完了した成果物ではない。CIの成功をGoogle Play公開可能状態と同一視しない。
+
+
+## 2026-12-10 追加監査（本番Supabase・権限・Edge Functions）
+
+### 本番データベースの確認結果
+- 本番プロジェクトは ACTIVE_HEALTHY、PostgreSQL 17.12。公開前の監査時点で主要テーブルのRLSが有効。
+- public.published_reports は anon / authenticated にSELECTのみを許可し、RLSでも公開対象の行だけを参照する構成。
+- public.reports は匿名・認証済みユーザーにINSERTを許可するが、一般公開SELECTは許可しない。認証済みSELECTは本人の投稿または管理者に限定し、本人のDELETEと管理者によるstatus更新は別ポリシーで制限。
+- public.admin_users は本人の管理者所属行だけをSELECT可能。管理者監査ログはAPIロールに対して明示的に拒否。
+- private.play_subscription_entitlements と private.play_rtdn_events はRLS有効かつポリシーなし。Security Advisorの指摘は確認済みだが、privateスキーマで直接APIアクセスを許可しない意図的な既定拒否であるため、公開ポリシーを追加しない。
+- 課金関連RPCは anon / authenticated にEXECUTE権限がないことを確認。Edge Functionのサーバー側処理から利用する。
+- 管理者審査トリガーは auth.uid() と admin_users を再確認して監査ログを記録する。公開報告同期トリガーは承認済みのみ published_reports に反映し、却下・削除時は公開側から取り除く。
+- レポート投稿トリガーはDB時刻を強制し、認証ユーザー単位で1時間5件、匿名投稿は電話番号単位で1時間3件に制限する。
+
+### Edge Functionsの稼働確認
+- delete-account v1：ACTIVE、JWT必須。トークンから本人を特定し、本人の投稿・管理者所属を削除してからAuthユーザーを削除する。
+- verify-play-purchase v4：ACTIVE、JWT必須。Google Play APIで購入を照合し、Call Guardアカウントとの紐付け・商品ID・期限を確認してから権利を保存する。
+- get-subscription-status v2：ACTIVE、JWT必須。本人の契約状態を返し、必要なGoogle Play設定が揃わない場合は billingReady を有効にしない。
+- google-play-rtdn v4：ACTIVE、プラットフォームJWT検証は無効だが、関数内でGoogle OIDC署名・issuer・audience・メールアドレスを検証する実装を確認。イベント処理失敗時は再配信を促す応答を返す。
+
+### Security Advisorの未解決項目
+- 警告：漏洩済みパスワード保護が無効。現在のSupabase Freeプランでは利用できない機能のため、プラン変更を伴う対応は費用承認なしに実施しない。
+- 情報：private課金テーブル2つのRLSにポリシーがない。既定拒否の意図した設計であり、公開ポリシー追加は不要。
+- 情報：未使用インデックス4件。データ件数が非常に少ない段階の統計に基づくため、現時点では削除しない。利用状況が蓄積してから再評価する。
+
+### 監査後も未実施のまま残す項目
+- Pixel 9a等での着信・通知・OSバージョン差分を含む実機試験
+- Authのメール確認・リダイレクト・パスワード再設定の実機E2E
+- Play Console商品・オファー、Google Play Developer API、サービスアカウント、Pub/Sub OIDC設定と購入ライフサイクル試験
+- 正式アップロード鍵・Play App Signingによる署名済みAAB作成
+- 運営者情報、問い合わせ・訂正削除窓口、公開URL、法務確認、Data Safety申告
+- Freeプランのバックアップ・稼働継続制限への運用判断
+
+この監査は設定・権限・コードの静的確認であり、実際の利用者アカウントを使った認証・投稿・購入・着信のE2E試験を代替しない。
