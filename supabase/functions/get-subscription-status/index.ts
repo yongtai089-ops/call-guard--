@@ -29,6 +29,23 @@ Deno.serve(async (req: Request) => {
     return reply(503, { error: "backend_not_configured" });
   }
 
+  const packageName = Deno.env.get("GOOGLE_PLAY_PACKAGE_NAME");
+  const productId = Deno.env.get("GOOGLE_PLAY_SUBSCRIPTION_PRODUCT_ID");
+  const serviceAccountJson = Deno.env.get("GOOGLE_PLAY_SERVICE_ACCOUNT_JSON");
+  const pubsubAudience = Deno.env.get("GOOGLE_PLAY_PUBSUB_AUDIENCE");
+  const pubsubEmail = Deno.env.get("GOOGLE_PLAY_PUBSUB_SERVICE_ACCOUNT_EMAIL");
+  let serviceAccountReady = false;
+  try {
+    const serviceAccount = JSON.parse(serviceAccountJson ?? "");
+    serviceAccountReady = typeof serviceAccount.client_email === "string" &&
+      typeof serviceAccount.private_key === "string";
+  } catch {
+    serviceAccountReady = false;
+  }
+  const billingReady = packageName === "jp.callguard.app" &&
+    productId === "call_guard_premium_monthly" &&
+    serviceAccountReady && Boolean(pubsubAudience && pubsubEmail);
+
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
@@ -47,6 +64,7 @@ Deno.serve(async (req: Request) => {
       subscriptionState: "NONE",
       expiryTime: null,
       autoRenewEnabled: null,
+      billingReady,
     });
   }
 
@@ -60,5 +78,6 @@ Deno.serve(async (req: Request) => {
     subscriptionState: state,
     expiryTime: row.expiry_time ?? null,
     autoRenewEnabled: typeof row.auto_renew_enabled === "boolean" ? row.auto_renew_enabled : null,
+    billingReady,
   });
 });
