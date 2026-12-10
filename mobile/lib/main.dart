@@ -267,7 +267,14 @@ class _CallProtectionPanelState extends State<CallProtectionPanel> with WidgetsB
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) checkStatus();
+    if (state == AppLifecycleState.resumed) {
+      checkStatus().then((_) async {
+        if (enabled) {
+          await callGuardChannel.invokeMethod('requestNotificationPermission');
+          await refreshCallCache();
+        }
+      });
+    }
   }
 
   Future<void> checkStatus() async {
@@ -291,9 +298,7 @@ class _CallProtectionPanelState extends State<CallProtectionPanel> with WidgetsB
   Future<void> enable() async {
     setState(() => busy = true);
     try {
-      await callGuardChannel.invokeMethod('requestNotificationPermission');
       await callGuardChannel.invokeMethod('requestCallScreeningRole');
-      await refreshCallCache();
     } catch (_) {
       // The user may cancel the Android system confirmation dialog.
     }
