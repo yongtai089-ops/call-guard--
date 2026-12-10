@@ -30,3 +30,10 @@ jobs:
       - name: Build Android App Bundle
         working-directory: mobile
         run: flutter build appbundle --release --dart-define=SUPABASE_URL=https://fqrcycsthmnwhvkmzowy.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_5OX1L-X4XG5lbzQ-_39rag_GjmrJ0Sg
+      - name: Upload Android App Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: call-guard-android-aab
+          path: mobile/build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14
