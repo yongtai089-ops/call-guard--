@@ -53,6 +53,8 @@ Flutter公式 `in_app_purchase` パッケージを候補とする。2026-12-10�
 
 ### RTDN Webhook
 
+実装・デプロイ済み：`google-play-rtdn`（Google Pub/Sub push専用、Supabase側のJWT検証はOFFにし、関数内でGoogle OIDC署名を検証）。本番イベントを受けるにはPub/Sub側のpush認証設定とSecrets登録が必要。
+
 例：`google-play-rtdn`（Google Pub/Sub push専用）
 
 - SupabaseユーザーJWTではなく、Google Pub/Sub pushのOIDC署名・issuer・audience・service account identityを検証する。
@@ -103,7 +105,8 @@ Flutter公式 `in_app_purchase` パッケージを候補とする。2026-12-10�
 - `GOOGLE_PLAY_PACKAGE_NAME`
 - `GOOGLE_PLAY_SUBSCRIPTION_PRODUCT_ID`
 - `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`（秘密鍵を含む。チャットやGitHubへ貼らない）
-- RTDNの検証に必要な期待audience・push service account情報
+- `GOOGLE_PLAY_PUBSUB_AUDIENCE`
+- `GOOGLE_PLAY_PUBSUB_SERVICE_ACCOUNT_EMAIL`（Pub/Sub push用OIDCサービスアカウント）
 
 SupabaseのSecret/Service RoleキーもFlutterアプリやGitHubのソースコードへ置かない。秘密情報はSupabaseの安全なSecrets設定から登録する。現時点で利用可能な連携ツールにはEdge Function Secretを安全に登録する操作がないため、認証情報の登録はSupabase Dashboard側で行う。
 
@@ -133,7 +136,7 @@ SupabaseのSecret/Service RoleキーもFlutterアプリやGitHubのソースコ�
 
 - Supabase Edge Function `verify-play-purchase`：デプロイ済み（JWT必須）。Googleサービスアカウント秘密情報が未設定の場合は503でfail closed。
 - Supabase Edge Function `get-subscription-status`：デプロイ済み（JWT必須）。契約情報がなければ非契約を返す。
-- Google Play RTDN Webhook：未実装
+- Google Play RTDN Webhook：実装・デプロイ済み。Pub/Sub接続とSecrets設定は未完了
 - 課金用の非公開DBテーブル（`private.play_subscription_entitlements` / `private.play_rtdn_events`）を既存Supabase本番プロジェクトへ作成済み
 - 両テーブルでRLS有効化済み。anon/authenticatedのSELECT権限なし、service_roleのみSELECT権限ありをSQLで検証済み
 - テーブル作成SQLの参照記録：[SUPABASE_BILLING_SCHEMA.sql](SUPABASE_BILLING_SCHEMA.sql)。CLI生成の正式migration履歴への取り込みは未実施
