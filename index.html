@@ -36,7 +36,7 @@ nav button{flex:1;padding:12px 3px;font-size:12px}
 <main>
 <section id="home" class="page active">
  <div class="card"><h2>電話の安全を守ろう</h2><p>知らない電話番号を検索して、みんなの報告情報を確認しましょう。</p><p class="muted">投稿内容は確認・審査後に検索結果へ反映されます。</p></div>
- <div class="card" id="accountCard"><h2>👤 アカウント</h2><p class="muted">アカウントを作成すると、投稿をあなたのアカウントに関連付けられます。</p><input id="accountEmail" type="email" autocomplete="username" placeholder="メールアドレス"><input id="accountPassword" type="password" autocomplete="new-password" placeholder="パスワード（8文字以上）"><div style="display:flex;gap:8px;flex-wrap:wrap"><button onclick="signInUser()">ログイン</button><button onclick="signUpUser()">新規登録</button><button onclick="resetPasswordUser()">パスワード再設定</button><button onclick="signOutUser()">ログアウト</button></div><div id="accountState" class="notice">ログインしていません。匿名でも検索・投稿できます。</div></div>
+ <div class="card" id="accountCard"><h2>👤 アカウント</h2><p class="muted">アカウントを作成すると、投稿をあなたのアカウントに関連付けられます。</p><input id="accountEmail" type="email" autocomplete="username" placeholder="メールアドレス"><input id="accountPassword" type="password" autocomplete="new-password" placeholder="パスワード（8文字以上）"><div style="display:flex;gap:8px;flex-wrap:wrap"><button onclick="signInUser()">ログイン</button><button onclick="signUpUser()">新規登録</button><button onclick="resetPasswordUser()">パスワード再設定</button><button onclick="signOutUser()">ログアウト</button></div><div id="accountState" class="notice">ログインしていません。匿名でも検索・投稿できます。</div><p class="muted"><a href="./delete-account.html">アカウント削除はこちら</a> ・ <a href="./privacy.html">個人情報の取り扱い</a></p></div>
  <div class="card"><h2>主な機能</h2><p>🔎 電話番号の検索</p><p>📢 迷惑電話の情報投稿</p><p>📋 この端末からの投稿履歴</p><div id="connectionState" class="notice">データベースに接続しています…</div></div>
 </section>
 <section id="search" class="page">
@@ -51,7 +51,7 @@ nav button{flex:1;padding:12px 3px;font-size:12px}
  </div>
 </section>
 <section id="history" class="page"><div class="card"><h2>📋 この端末からの投稿履歴</h2><div id="historyList"></div><p class="muted">ログイン中はアカウントに保存された投稿履歴と審査状況を表示します。ログアウト中はこの端末に保存された履歴のみ表示します。</p></div></section>
-<p class="muted" style="text-align:center;margin-top:24px"><a href="./privacy.html">プライバシーポリシー</a> ・ <a href="./delete-account.html">アカウント削除ページ</a></p>
+<p class="muted" style="text-align:center;margin-top:24px"><a href="./privacy.html">プライバシーポリシー</a> ・ <a href="./terms.html">利用規約</a> ・ <a href="./delete-account.html">アカウント削除ページ</a></p>
 </main>
 <nav><button onclick="showPage('home')">ホーム</button><button onclick="showPage('search')">番号検索</button><button onclick="showPage('report')">情報投稿</button><button onclick="showPage('history')">履歴</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
