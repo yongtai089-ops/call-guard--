@@ -21,14 +21,12 @@ FlutterベースのAndroid/iOS共通アプリ基盤です。Android版を先行�
 - Google Play定期購入UI（商品・オファー取得、30日無料トライアルの表示、月額価格表示、購入・復元ストリーム）
 - 購入トークンのサーバー検証、契約状態取得、Google Pub/Sub RTDNのEdge Functionを実装・デプロイ済み。購入確定まで有料権限は付与しない
 
-## CIビルド確認（2026-12-10）
-- GitHub Actions run `48481931361`（commit `d70eb876`）：Flutter解析・自動テスト・Android App Bundle生成・成果物アップロードの全工程が成功
-- 成果物 `call-guard-android-aab`：約52.1 MB、2026-12-24 05:54 UTCまで保存
-- 対象コミットには管理者審査の競合対策、アカウント削除後のローカルセッション消去順序の改善、投稿レート制限の利用者向けエラー表示を含む
-- Flutter解析：成功
-- Flutter自動テスト：成功
-- 成果物：`call-guard-android-aab`（GitHub Actions artifact、14日間保存）
-- このCI成果物は動作確認用です。Play Consoleへ提出する前に、運営者が管理するアップロード鍵で署名したAABを作成・検証してください。署名鍵や秘密情報をリポジトリへ登録してはいけません。
+## CIビルド確認（2026-12-10 最新）
+- GitHub Actions run `48495331847`（run #106、commit `54ef8f9aa176a9ea8b4354831dd8235cfedf9204`）：全工程成功
+- Androidネイティブ導入テスト、Flutter依存関係解決、Dart解析、Flutterテスト、課金Edge Function型チェック、Android App Bundleビルド、成果物アップロードがすべて成功
+- 成果物 `call-guard-android-aab`：AAB約53.3 MB（ZIP成果物53,117,146 bytes）、2026-12-24 07:29 UTCまで保存
+- 対象コミットには、着信識別が着信のみを対象とし、処理直後に通話を許可してからローカル照合すること、拒否・消音を行わないこと、ロック画面で番号を表示しないこと、READ_CALL_LOG権限を要求しないことを確認する回帰テストを含む
+- このCI成果物はビルド確認用です。署名鍵の設定・署名証明書の照合・実機テスト・Play Console審査は未完了です。提出前に運営者が管理するアップロード鍵で署名したAABを作成・検証してください。署名鍵や秘密情報をリポジトリへ登録してはいけません。
 
 ## 課金実装状況
 - Flutter購入画面・購入更新ストリーム・復元処理を追加。商品IDは `call_guard_premium_monthly`（Play Consoleで同じIDを作成する必要あり）
