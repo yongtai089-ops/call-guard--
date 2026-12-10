@@ -1,7 +1,34 @@
 from pathlib import Path
+import re
 
 root = Path("mobile/android/app/src/main")
 manifest_path = root / "AndroidManifest.xml"
+
+# The native implementation uses Android 10 (API 29) CallScreeningService
+# role APIs and Call.Details.callDirection. Do not ship it with a lower minSdk.
+app_dir = root.parent
+gradle_candidates = [app_dir / "build.gradle.kts", app_dir / "build.gradle"]
+gradle_path = next((path for path in gradle_candidates if path.exists()), None)
+if gradle_path is None:
+    raise SystemExit("Android app Gradle file was not found; cannot enforce Android 10 minimum.")
+gradle = gradle_path.read_text(encoding="utf-8")
+if gradle_path.name.endswith(".kts"):
+    patterns = [
+        (r"minSdk\\s*=\\s*flutter\\.minSdkVersion", "minSdk = 29"),
+        (r"minSdk\\s*=\\s*\\d+", "minSdk = 29"),
+    ]
+else:
+    patterns = [
+        (r"minSdkVersion\\s+flutter\\.minSdkVersion", "minSdkVersion 29"),
+        (r"minSdkVersion\\s+\\d+", "minSdkVersion 29"),
+    ]
+for pattern, replacement in patterns:
+    gradle, count = re.subn(pattern, replacement, gradle, count=1)
+    if count:
+        break
+else:
+    raise SystemExit("Could not identify the app minSdk setting; refusing an unverified Android build.")
+gradle_path.write_text(gradle, encoding="utf-8")
 manifest = manifest_path.read_text(encoding="utf-8")
 if "CallScreeningService" in manifest:
     raise SystemExit("Call screening service is already installed; refusing duplicate injection.")
