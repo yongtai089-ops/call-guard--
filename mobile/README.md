@@ -26,6 +26,9 @@ FlutterベースのAndroid/iOS共通アプリ基盤です。Android版を先行�
 - 成果物：`call-guard-android-aab`（GitHub Actions artifact、14日間保存）
 - このCI成果物は動作確認用です。Play Consoleへ提出する前に、運営者が管理するアップロード鍵で署名したAABを作成・検証してください。署名鍵や秘密情報をリポジトリへ登録してはいけません。
 
+## 実機テスト手順
+詳細な公開前チェックは [RELEASE_TEST_PLAN.md](RELEASE_TEST_PLAN.md) を参照してください。
+
 ## 公開前に必須の確認
 - 実機で着信識別ロールの許可・解除、警告通知、番号非通知、デュアルSIM、Android各バージョンを確認
 - Play App Signing／アップロード鍵を設定し、署名済みAABを検証
