@@ -136,10 +136,11 @@ async function loadSources(){
   .select('id,name,source_url,license_url,enabled,auto_publish,last_checked_at,last_success_at,last_error')
   .order('created_at',{ascending:false}).limit(100);
  if(error){$('sources').textContent='情報源一覧を取得できませんでした。';return;}
- $('sources').innerHTML=(data||[]).map(s=>'<article class="item"><b>'+escapeHTML(s.name)+'</b><p class="muted">'+escapeHTML(s.source_url)+'</p><p class="muted">状態：'+(s.enabled?'有効':'停止')+' ／ 自動公開：'+(s.auto_publish?'許可':'審査後')+'</p><p class="muted">最終確認：'+escapeHTML(s.last_checked_at?new Date(s.last_checked_at).toLocaleString('ja-JP'):'未実行')+'</p><p class="muted">'+escapeHTML(s.last_error||'エラーなし')+'</p><button class="secondary" onclick="toggleSource(\''+s.id+'\','+(!s.enabled)+')">'+(s.enabled?'停止':'有効化')+'</button></article>').join('')||'<p class="muted">登録済みの情報源はありません。</p>';
+ $('sources').innerHTML=(data||[]).map(s=>'<article class="item"><b>'+escapeHTML(s.name)+'</b><p class="muted">'+escapeHTML(s.source_url)+'</p><p class="muted">状態：'+(s.enabled?'有効':'停止')+' ／ 公開方法：管理者による個別承認'+'</p><p class="muted">最終確認：'+escapeHTML(s.last_checked_at?new Date(s.last_checked_at).toLocaleString('ja-JP'):'未実行')+'</p><p class="muted">'+escapeHTML(s.last_error||'エラーなし')+'</p><button class="secondary" onclick="toggleSource(\''+s.id+'\','+(!s.enabled)+')">'+(s.enabled?'停止':'有効化')+'</button></article>').join('')||'<p class="muted">登録済みの情報源はありません。</p>';
 }
 async function toggleSource(id,enabled){
- const {error}=await client.from('external_phone_sources').update({enabled}).eq('id',id);
+ if(enabled && !confirm('この情報源について、取得・保存・再掲載が利用条件で明確に許可されていることを再確認しましたか？\\n取得データはすべて審査待ちとなり、自動公開されません。'))return;
+ const {error}=await client.from('external_phone_sources').update({enabled,auto_publish:false}).eq('id',id);
  if(error){alert('情報源の状態を変更できませんでした。');return;}
  await loadSources();
 }
