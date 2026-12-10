@@ -63,7 +63,14 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
-                    "isCallScreeningSupported" -> result.success(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+                    "isCallScreeningSupported" -> {
+                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                            result.success(false)
+                        } else {
+                            val manager = getSystemService(RoleManager::class.java)
+                            result.success(manager.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING))
+                        }
+                    }
                     "hasCallScreeningRole" -> {
                         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
                             result.success(false)
