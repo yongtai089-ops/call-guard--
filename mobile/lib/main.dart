@@ -1,8 +1,22 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL', defaultValue: 'https://fqrcycsthmnwhvkmzowy.supabase.co');
 const supabaseKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY', defaultValue: 'sb_publishable_5OX1L-X4XG5lbzQ-_39rag_GjmrJ0Sg');
+
+const callGuardChannel = MethodChannel('jp.callguard/native');
+
+Future<void> refreshCallCache() async {
+  try {
+    final rows = await Supabase.instance.client.from('published_reports')
+      .select('phone_number').order('created_at', ascending: false).limit(5000);
+    final numbers = rows.map((r) => r['phone_number'].toString()).toSet().toList();
+    await callGuardChannel.invokeMethod('updateCallCache', numbers);
+  } catch (_) {
+    // Keep the last successfully synchronized on-device cache when offline.
+  }
+}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -38,6 +52,11 @@ class MainShell extends StatefulWidget {
 }
 class _MainShellState extends State<MainShell> {
   int index = 0;
+  @override
+  void initState() {
+    super.initState();
+    refreshCallCache();
+  }
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Row(children: [
@@ -272,6 +291,7 @@ class _AccountPageState extends State<AccountPage> {
   Widget build(BuildContext context) {
     final user = Supabase.instance.client.auth.currentUser;
     return ListView(padding: const EdgeInsets.all(18), children: [
+      const CallProtectionPanel(),
       Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('アカウント', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
         const SizedBox(height: 12),
