@@ -39,6 +39,7 @@ class _SubscriptionPanelState extends State<SubscriptionPanel> {
   bool _storeAvailable = false;
   bool _busy = false;
   bool _active = false;
+  bool _billingReady = false;
   bool? _autoRenewEnabled;
   String? _expiryTime;
   String? _message;
@@ -75,6 +76,10 @@ class _SubscriptionPanelState extends State<SubscriptionPanel> {
       if (!mounted) return;
       setState(() {
         _active = data['active'] == true;
+        _billingReady = data['billingReady'] == true;
+        if (!_billingReady && !_active) {
+          _message = '課金設定は準備中です。現在は定期購入を開始できません。';
+        }
         _expiryTime = data['expiryTime']?.toString();
         _autoRenewEnabled = data['autoRenewEnabled'] is bool ? data['autoRenewEnabled'] as bool : null;
       });
@@ -265,11 +270,14 @@ class _SubscriptionPanelState extends State<SubscriptionPanel> {
               const Text('Google Playの商品情報を確認できません。'),
             const SizedBox(height: 10),
             FilledButton(
-              onPressed: offer == null || _busy ? null : _startPurchase,
+              onPressed: offer == null || _busy || !_billingReady ? null : _startPurchase,
               child: Text(offer?.hasThirtyDayTrial == true ? '30日間無料で試す' : '月額プランを申し込む'),
             ),
           ],
-          TextButton(onPressed: _busy ? null : _restorePurchases, child: const Text('購入を復元')),
+          TextButton(
+            onPressed: _busy || !_billingReady ? null : _restorePurchases,
+            child: const Text('購入を復元'),
+          ),
           if (_busy) const LinearProgressIndicator(),
           if (_message != null)
             Padding(
