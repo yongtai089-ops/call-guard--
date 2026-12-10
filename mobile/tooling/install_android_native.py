@@ -147,12 +147,12 @@ class CallGuardScreeningService : CallScreeningService() {
     override fun onScreenCall(details: Call.Details) {
         // Call Guard identifies incoming callers only; never warn on outgoing calls.
         if (details.callDirection != Call.Details.DIRECTION_INCOMING) return
+        // Allow the incoming call immediately, before any local lookup or notification work.
+        respondToCall(details, CallResponse.Builder().setDisallowCall(false).build())
         val number = details.handle?.schemeSpecificPart.orEmpty()
         val normalized = normalizeJapaneseNumber(number)
         val knownNumbers = getSharedPreferences("call_guard", Context.MODE_PRIVATE)
             .getStringSet("reported_numbers", emptySet()) ?: emptySet()
-        // Respond immediately so the normal incoming-call flow is never delayed.
-        respondToCall(details, CallResponse.Builder().setDisallowCall(false).build())
         if (normalized.length in 7..20 && normalized in knownNumbers) {
             showWarning(number)
         }
