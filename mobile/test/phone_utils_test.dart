@@ -47,8 +47,8 @@ void main() {
 
     test('normalizes full-width Japanese digits', () {
       expect(normalizePhone('０９０－１２３４－５６７８'), '09012345678');
-      expect(normalizePhone('＋８１ ９０－１２３４－５６７８'), '819012345678');
-      expect(normalizePhone('＋８１ ３－１２３４－５６７８'), '81312345678');
+      expect(normalizePhone('＋８１ ９０－１２３４－５６７８'), '09012345678');
+      expect(normalizePhone('＋８１ ３－１２３４－５６７８'), '0312345678');
     });
 
     test('returns empty for non-numeric input', () {
