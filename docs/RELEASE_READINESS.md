@@ -33,7 +33,8 @@
 - [ ] Android 10以降の実機・エミュレーターでOS差分を確認
 - [ ] Google Play用アップロード鍵を作成・安全に保管し、署名済みAABを生成
 - [ ] Play Consoleにアプリを登録し、内部テスト・クローズドテスト・必要な審査要件を満たす
-- [ ] ストア掲載画像、アイコン、説明、問い合わせ先を確定
+- [x] ストア掲載文の日本語ドラフトを作成（`docs/GOOGLE_PLAY_STORE_LISTING_DRAFT.md`）。運営者情報・URL・画像・データセーフティとの最終照合は未完了
+- [ ] ストア掲載画像、アイコン、問い合わせ先を確定
 
 ### 認証・課金
 - [ ] Supabase AuthのRedirect URLsに `jp.callguard.app://auth-callback` を登録
