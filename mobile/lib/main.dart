@@ -321,6 +321,7 @@ class CallProtectionPanel extends StatefulWidget {
 class _CallProtectionPanelState extends State<CallProtectionPanel> with WidgetsBindingObserver {
   bool supported = false;
   bool enabled = false;
+  bool notificationsEnabled = true;
   bool busy = true;
   bool postRoleSetupDone = false;
   String status = '端末の対応状況を確認しています。';
@@ -355,14 +356,17 @@ class _CallProtectionPanelState extends State<CallProtectionPanel> with WidgetsB
     try {
       final ok = await callGuardChannel.invokeMethod<bool>('isCallScreeningSupported') ?? false;
       final held = ok ? (await callGuardChannel.invokeMethod<bool>('hasCallScreeningRole') ?? false) : false;
+      final notificationAccess = await callGuardChannel.invokeMethod<bool>('hasNotificationPermission') ?? false;
       if (!mounted) return;
       setState(() {
         supported = ok;
         enabled = held;
+        notificationsEnabled = notificationAccess;
         busy = false;
         status = !ok ? 'この端末では着信識別機能を利用できません。' :
-          held ? '着信識別は有効です。承認済み報告データを使って警告します。' :
-          '着信識別を使うには、Androidの確認画面でCall Guardを選択してください。';
+          !held ? '着信識別を使うには、Androidの確認画面でCall Guardを選択してください。' :
+          !notificationAccess ? '着信識別は有効ですが、通知が許可されていません。通知を許可すると警告を受け取れます。' :
+          '着信識別は有効です。承認済み報告データを使って警告します。';
       });
     } catch (_) {
       if (mounted) setState(() { busy = false; status = '着信識別の状態を確認できませんでした。'; });
@@ -375,6 +379,16 @@ class _CallProtectionPanelState extends State<CallProtectionPanel> with WidgetsB
       await callGuardChannel.invokeMethod('requestCallScreeningRole');
     } catch (_) {
       // The user may cancel the Android system confirmation dialog.
+    }
+    await checkStatus();
+  }
+
+  Future<void> requestNotifications() async {
+    setState(() => busy = true);
+    try {
+      await callGuardChannel.invokeMethod<bool>('requestNotificationPermission');
+    } catch (_) {
+      // Permission may be denied or unavailable on this Android version.
     }
     await checkStatus();
   }
@@ -408,6 +422,12 @@ class _CallProtectionPanelState extends State<CallProtectionPanel> with WidgetsB
             icon: const Icon(Icons.sync),
             label: const Text('識別データを更新'),
           ),
+          if (enabled && !notificationsEnabled)
+            OutlinedButton.icon(
+              onPressed: busy ? null : requestNotifications,
+              icon: const Icon(Icons.notifications_active_outlined),
+              label: const Text('通知を許可する'),
+            ),
         ]),
         if (busy) const Padding(padding: EdgeInsets.only(top: 10), child: LinearProgressIndicator()),
         const SizedBox(height: 6),
