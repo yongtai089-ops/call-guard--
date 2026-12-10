@@ -406,7 +406,7 @@ class _AdminModerationPanelState extends State<AdminModerationPanel> {
   Future<void> review(int id, String status) async {
     setState(() { loading = true; error = null; });
     try {
-      await Supabase.instance.client.from('reports').update({'status': status}).eq('id', id);
+      await Supabase.instance.client.from('reports').update({'status': status}).eq('id', id).eq('status', 'pending');
       await refreshCallCache();
       await loadQueue();
     } catch (_) {
