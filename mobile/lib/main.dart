@@ -339,6 +339,99 @@ class _CallProtectionPanelState extends State<CallProtectionPanel> with WidgetsB
   );
 }
 
+class AdminModerationPanel extends StatefulWidget {
+  const AdminModerationPanel({super.key});
+  @override
+  State<AdminModerationPanel> createState() => _AdminModerationPanelState();
+}
+class _AdminModerationPanelState extends State<AdminModerationPanel> {
+  bool checked = false;
+  bool isAdmin = false;
+  bool loading = false;
+  String? error;
+  List<Map<String, dynamic>> pending = [];
+
+  @override
+  void initState() {
+    super.initState();
+    loadQueue();
+  }
+
+  Future<void> loadQueue() async {
+    setState(() { loading = true; error = null; });
+    try {
+      final user = Supabase.instance.client.auth.currentUser;
+      if (user == null) {
+        if (mounted) setState(() { checked = true; isAdmin = false; pending = []; loading = false; });
+        return;
+      }
+      final membership = await Supabase.instance.client.from('admin_users')
+        .select('user_id').eq('user_id', user.id).maybeSingle();
+      if (membership == null) {
+        if (mounted) setState(() { checked = true; isAdmin = false; pending = []; loading = false; });
+        return;
+      }
+      final rows = await Supabase.instance.client.from('reports')
+        .select('id,phone_number,category,description,created_at')
+        .eq('status', 'pending').order('created_at', ascending: true).limit(100);
+      if (!mounted) return;
+      setState(() {
+        checked = true;
+        isAdmin = true;
+        pending = List<Map<String, dynamic>>.from(rows);
+        loading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() { checked = true; loading = false; error = '審査待ち一覧を読み込めませんでした。'; });
+    }
+  }
+
+  Future<void> review(int id, String status) async {
+    setState(() { loading = true; error = null; });
+    try {
+      await Supabase.instance.client.from('reports').update({'status': status}).eq('id', id);
+      await loadQueue();
+    } catch (_) {
+      if (mounted) setState(() { loading = false; error = '更新できませんでした。管理者権限と通信状況を確認してください。'; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!checked || !isAdmin) return const SizedBox.shrink();
+    return Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Expanded(child: Text('管理者：投稿審査', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
+          IconButton(onPressed: loading ? null : loadQueue, icon: const Icon(Icons.refresh), tooltip: '更新'),
+        ]),
+        Text('審査待ち：${pending.length}件', style: const TextStyle(color: Colors.white70)),
+        if (loading) const Padding(padding: EdgeInsets.only(top: 10), child: LinearProgressIndicator()),
+        if (error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(error!, style: const TextStyle(color: Colors.redAccent))),
+        if (!loading && pending.isEmpty) const Padding(padding: EdgeInsets.only(top: 10), child: Text('審査待ちの投稿はありません。')),
+        ...pending.map((row) {
+          final id = (row['id'] as num).toInt();
+          return Container(
+            margin: const EdgeInsets.only(top: 12),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: const Color(0xFF172438), borderRadius: BorderRadius.circular(12)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(row['phone_number']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+              Text(row['category']?.toString() ?? 'その他'),
+              Text((row['description']?.toString().isNotEmpty ?? false) ? row['description'].toString() : '詳細なし'),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, children: [
+                FilledButton(onPressed: loading ? null : () => review(id, 'approved'), child: const Text('承認')),
+                OutlinedButton(onPressed: loading ? null : () => review(id, 'rejected'), child: const Text('却下')),
+              ]),
+            ]),
+          );
+        }),
+      ],
+    )));
+  }
+}
+
 class AccountPage extends StatefulWidget {
   const AccountPage({super.key});
   @override
@@ -390,6 +483,7 @@ class _AccountPageState extends State<AccountPage> {
     final user = Supabase.instance.client.auth.currentUser;
     return ListView(padding: const EdgeInsets.all(18), children: [
       const CallProtectionPanel(),
+      if (user != null) const AdminModerationPanel(),
       Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('アカウント', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
         const SizedBox(height: 12),
