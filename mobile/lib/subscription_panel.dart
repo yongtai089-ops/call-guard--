@@ -11,6 +11,26 @@ const callGuardMonthlyProductId = 'call_guard_premium_monthly';
 String obfuscatedAccountIdForUser(String userId) =>
     sha256.convert(utf8.encode(userId)).toString();
 
+bool isSupportedThirtyDayTrialPricing({
+  required int phaseCount,
+  required int firstPriceAmountMicros,
+  required String firstBillingPeriod,
+  required int recurringPriceAmountMicros,
+  required String recurringBillingPeriod,
+}) =>
+    phaseCount == 2 &&
+    firstPriceAmountMicros == 0 &&
+    firstBillingPeriod == 'P30D' &&
+    recurringPriceAmountMicros > 0 &&
+    recurringBillingPeriod == 'P1M';
+
+bool isSupportedRegularMonthlyPricing({
+  required int phaseCount,
+  required int priceAmountMicros,
+  required String billingPeriod,
+}) =>
+    phaseCount == 1 && priceAmountMicros > 0 && billingPeriod == 'P1M';
+
 class _SubscriptionOffer {
   const _SubscriptionOffer({
     required this.product,
@@ -119,21 +139,30 @@ class _SubscriptionPanelState extends State<SubscriptionPanel> {
         if (token == null || token.isEmpty || phases.isEmpty) continue;
         final first = phases.first;
         final recurring = phases.last;
-        if (recurring.priceAmountMicros <= 0 || recurring.billingPeriod != 'P1M') continue;
-
-        if (phases.length >= 2 && first.priceAmountMicros == 0 && first.billingPeriod == 'P30D') {
+        if (isSupportedThirtyDayTrialPricing(
+          phaseCount: phases.length,
+          firstPriceAmountMicros: first.priceAmountMicros,
+          firstBillingPeriod: first.billingPeriod,
+          recurringPriceAmountMicros: recurring.priceAmountMicros,
+          recurringBillingPeriod: recurring.billingPeriod,
+        )) {
           trialOffer ??= _SubscriptionOffer(
             product: detail,
             offerToken: token,
             hasThirtyDayTrial: true,
             recurringPrice: recurring.formattedPrice,
           );
-        } else if (offer.offerId == null) {
+        } else if (offer.offerId == null &&
+            isSupportedRegularMonthlyPricing(
+              phaseCount: phases.length,
+              priceAmountMicros: first.priceAmountMicros,
+              billingPeriod: first.billingPeriod,
+            )) {
           regularOffer ??= _SubscriptionOffer(
             product: detail,
             offerToken: token,
             hasThirtyDayTrial: false,
-            recurringPrice: recurring.formattedPrice,
+            recurringPrice: first.formattedPrice,
           );
         }
       }
