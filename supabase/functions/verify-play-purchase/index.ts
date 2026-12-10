@@ -202,8 +202,9 @@ Deno.serve(async (req: Request) => {
         ? item.autoRenewingPlan.autoRenewEnabled
         : null;
 
-    // Acknowledge the initial subscription purchase from the secure backend.
-    if (subscription.acknowledgementState === "ACKNOWLEDGEMENT_STATE_PENDING") {
+    // Only acknowledge a verified entitlement-bearing purchase. Pending
+    // payment states must remain pending until Google reports an active state.
+    if (isActive && subscription.acknowledgementState === "ACKNOWLEDGEMENT_STATE_PENDING") {
       const acknowledgeUrl =
         `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodedPackage}/purchases/subscriptions/${encodeURIComponent(expectedProductId)}/tokens/${encodedToken}:acknowledge`;
       const acknowledged = await googleApi(accessToken, acknowledgeUrl, "POST");
