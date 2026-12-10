@@ -116,9 +116,9 @@ CIで生成されたAABはビルド検証用。Google Play用のアップロー�
 
 - 全画面共通のスクロール挙動を `CallGuardScrollBehavior` に統一し、`ClampingScrollPhysics` を適用。アカウント画面だけの個別指定を共通設定へ移行した。
 - 利用者の実機確認で、アカウント画面の最下部で発生していた引っ張りバウンスが解消したことを確認。ほかの画面にも共通設定を適用済み。履歴画面の引き下げ更新など、個別の操作は引き続き実機確認する。
-- Web版に外部アカウント削除ページ `delete-account.html` を追加し、トップページからリンクした。本人のメールアドレス・パスワードで認証後、JWT必須の `delete-account` Edge Functionを呼び出す構成。Google Play Consoleのアカウント削除URL欄へ登録する前に、GitHub Pages上のHTTPS URLが実際に公開・動作していることを確認する。
+- Web版に外部アカウント削除ページ `delete-account.html` を開発ブランチとGitHub Pagesの既定ブランチ `main` に追加し、両方のトップページからリンクした。本人のメールアドレス・パスワードで認証後、JWT必須の `delete-account` Edge Functionを呼び出す構成。GitHub Pages上のHTTPS URLが実際に公開・動作していることは未検証のため、Play Console登録前に確認する。
 - 既存の `docs/PRIVACY_POLICY_DRAFT.md` を公開前ドラフトとして維持。運営者情報、連絡先、保存期間、国外移転・委託先、匿名投稿の削除受付など未確定項目があるため、公開ポリシーとしては未完成。
-- 最新スクロール修正コミット：`b8e70a5cb174ca7a5e8c114b483f36739a0d6a09`。CI run `48528729667` はDart解析、Flutterテスト、Androidネイティブインストーラーテスト、課金Edge Function型チェックが成功。AAB・QA APKのビルドと成果物アップロードは確認待ち。
+- 最新スクロール修正コミット：`b8e70a5cb174ca7a5e8c114b483f36739a0d6a09`。CI run `48528729667` はDart解析、Flutterテスト、Androidネイティブインストーラーテスト、課金Edge Function型チェック、AAB・QA APKビルド、成果物アップロードまで全て成功。QA APK artifact `16398034254`、AAB artifact `16397437961`（GitHub Actions上で2026-12-24まで保管）。ダウンロードしたZIPを展開し、APK/AABともZIP整合性検査に成功。APK SHA-256 `4ba0cf9fd276ff70632ebb3ea77839d9cbaf9c4ba795ede57e0c0d09e98dcf3c`、AAB SHA-256 `3b8f6e03ce067459009c109d054bcdcb0e17872042bb0f2fd84bfc5f7d96a86f`。いずれもCIのデバッグ署名を使う検証用成果物であり、Google Play用アップロード鍵の署名済み成果物ではない。
 - Android生成設定は minSdk 29、compileSdk 36、targetSdk 36。2026年8月31日以降のGoogle Play新規アプリ要件（Android 16 / API 36以上）に合わせている。
 - 新規の個人開発者アカウント（2023年11月13日以降に作成）に該当する場合、製品版公開申請前にクローズドテストで12人以上が連続14日間オプトインする要件がある。アカウント種別と作成日はPlay Consoleで確認する。
 
@@ -128,3 +128,9 @@ CIで生成されたAABはビルド検証用。Google Play用のアップロー�
 - [ ] プライバシーポリシーの未確定項目を埋め、公開可能なHTTPSページとして掲載し、アプリ内・Play Consoleの両方から参照可能にする
 - [ ] GitHub Pagesの公開元ブランチ・反映状態を確認
 - [ ] クローズドテスト要件が適用されるアカウントか確認し、該当する場合は12人・14日間のテストを実施
+
+
+### 成果物の保管先
+- QA APK（端末テスト専用）：GitHub Actions run 48528729667 / artifact 16398034254
+- AAB（ビルド検証専用・Play Consoleへ未提出）：GitHub Actions run 48528729667 / artifact 16397437961
+- GitHub Actionsの成果物は2026-12-24に期限切れ予定。必要な場合は期限前に保管する。
