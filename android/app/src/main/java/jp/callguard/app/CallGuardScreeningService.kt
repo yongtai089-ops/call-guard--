@@ -25,6 +25,7 @@ class CallGuardScreeningService : CallScreeningService() {
     }
 
     override fun onScreenCall(callDetails: Call.Details) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
         if (callDetails.callDirection != Call.Details.DIRECTION_INCOMING) return
 
         // Respond immediately; network lookup must never delay or reject a call.
