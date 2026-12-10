@@ -15,9 +15,11 @@ FlutterベースのAndroid/iOS共通アプリ基盤です。Android版を先行�
 - 自分の投稿の削除（確認ダイアログ付き。承認済み投稿は公開検索データからも同期削除）
 - アカウント完全削除（認証済みJWTを検証するEdge Function経由。本人の投稿・管理者権限・Authユーザーをサーバー側で削除）
 - 電話番号入力の正規化と文字数チェック
+- Supabase側の投稿レート制限（ログインユーザーは1時間5件、匿名は同一電話番号につき1時間3件。認証IDの偽装とクライアント時刻の偽装を防止）
 
 ## CIビルド確認（2026-12-10）
-- GitHub Actions run `48476019700`：Android App Bundle生成まで成功
+- GitHub Actions run `48480313868`：Android App Bundle生成まで成功（旧コミットの動作確認用）
+- 最新コミット `368fd9c` は解析・Flutter自動テスト成功、Android App Bundle生成中（完了確認待ち）
 - Flutter解析：成功
 - Flutter自動テスト：成功
 - 成果物：`call-guard-android-aab`（GitHub Actions artifact、14日間保存）
@@ -32,7 +34,8 @@ FlutterベースのAndroid/iOS共通アプリ基盤です。Android版を先行�
 
 ## 未実装
 - Google Play Billingによる30日無料体験・月額680円の購読
-- サーバー側投稿レート制限・不正対策
+- 匿名投稿の複数電話番号・自動化対策（CAPTCHA等）は未実装。現在の電話番号単位制限だけでは回避余地がある
+- 投稿レート制限トリガーの実リクエストE2E試験（DBトリガー作成・存在確認済みだが、専用テストアカウントでの上限到達試験は未実施）
 - アカウント削除の実機E2E検証（通常ユーザー・管理者・削除失敗時の挙動、Authセッション消去を確認）
 - 利用規約・プライバシーポリシー・削除申請窓口
 - Android実機テスト、リリース署名、Play Console申請
