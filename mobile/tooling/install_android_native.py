@@ -184,7 +184,9 @@ class CallGuardScreeningService : CallScreeningService() {
             Notification.Builder(this)
         }.setSmallIcon(android.R.drawable.stat_sys_warning)
             .setContentTitle("Call Guard：報告のある番号")
-            .setContentText("$number は迷惑電話として報告されています。")
+            .setContentText("この番号は迷惑電話として報告されています。")
+            // Keep the caller number private on lock-screen previews.
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
             .build()
         manager.notify(number.hashCode(), notification)
