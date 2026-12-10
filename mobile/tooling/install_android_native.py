@@ -6,7 +6,7 @@ manifest_path = root / "AndroidManifest.xml"
 
 # The native implementation uses Android 10 (API 29) CallScreeningService
 # role APIs and Call.Details.callDirection. Do not ship it with a lower minSdk.
-app_dir = root.parent
+app_dir = root.parent.parent
 gradle_candidates = [app_dir / "build.gradle.kts", app_dir / "build.gradle"]
 gradle_path = next((path for path in gradle_candidates if path.exists()), None)
 if gradle_path is None:
