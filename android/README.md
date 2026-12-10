@@ -25,6 +25,7 @@ Open this `android/` directory in Android Studio with JDK 17, Gradle 8.11.1, And
 - Configure a protected upload keystore and the four GitHub repository secrets: `ANDROID_KEYSTORE_BASE64` (base64-encoded `.jks`/`.keystore`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. Never commit keystore files or passwords. Back up the upload key securely; losing it can complicate app updates.
 - Replace the draft privacy policy placeholders in `../privacy.html` with the operator identity, contact channel, retention periods, processor/location details and effective date.
 - Review Play Console Data safety, permissions, call-screening policy declarations, account deletion, target API 36 and testing requirements.
+- Resolve the Supabase Security Advisor warning for leaked-password protection: enable compromised-password checks in Supabase Auth before public launch. The private Play billing tables intentionally have no client-facing RLS policies.
 - Test on real Android devices, including Android 13+ notification permission, role approval, dual SIM, hidden caller ID, no network, timeout and battery/background behavior.
 - Review false-positive and stale-report handling. The current app only alerts; it does not block calls.
 - Test the actual public Supabase API from a device with approved test data. The database currently has no external data sources configured and the public report projection has no approved rows; one existing report is rejected.
