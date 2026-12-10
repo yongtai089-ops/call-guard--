@@ -1,12 +1,13 @@
 package jp.callguard.app
 
+import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.role.RoleManager
 import android.content.Intent
-import android.os.Bundle
-import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Bundle
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -20,21 +21,9 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
-        }
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(20, 16, 20, 0)
-        }
-        val title = TextView(this).apply {
-            text = "Call Guard"
-            textSize = 24f
-        }
-        val activate = Button(this).apply {
-            text = "着信識別機能を設定する"
-            setOnClickListener { requestScreeningRole() }
-        }
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(20, 16, 20, 0) }
+        val title = TextView(this).apply { text = "Call Guard"; textSize = 24f }
+        val activate = Button(this).apply { text = "着信識別機能を設定する"; setOnClickListener { requestScreeningRole() } }
         webView = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
@@ -46,13 +35,26 @@ class MainActivity : Activity() {
         }
         root.addView(title)
         root.addView(activate)
-        root.addView(webView, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
-        ))
+        root.addView(webView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
     }
 
     private fun requestScreeningRole() {
+        AlertDialog.Builder(this)
+            .setTitle("着信識別機能について")
+            .setMessage("この機能を有効にすると、着信した電話番号をCall GuardのSupabaseサーバーへ送信し、管理者が承認した注意情報と照合します。照合結果がある場合は通知します。通話内容は取得せず、電話を自動拒否することもありません。番号照合のための通信に同意して続けますか？")
+            .setNegativeButton("キャンセル", null)
+            .setPositiveButton("同意して続ける") { _, _ ->
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
+                } else {
+                    launchScreeningRoleRequest()
+                }
+            }
+            .show()
+    }
+
+    private fun launchScreeningRoleRequest() {
         val manager = getSystemService(RoleManager::class.java)
         if (!manager.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING)) {
             Toast.makeText(this, "この端末では着信識別機能を利用できません。", Toast.LENGTH_LONG).show()
@@ -63,9 +65,15 @@ class MainActivity : Activity() {
             return
         }
         @Suppress("DEPRECATION")
-        startActivityForResult(
-            manager.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING), REQUEST_SCREENING
-        )
+        startActivityForResult(manager.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING), REQUEST_SCREENING)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_NOTIFICATIONS) {
+            // Notification permission is optional; continue to the Android call-screening role request either way.
+            launchScreeningRoleRequest()
+        }
     }
 
     @Deprecated("Uses the Android role request result for broad device compatibility")
@@ -78,8 +86,7 @@ class MainActivity : Activity() {
     }
 
     override fun onBackPressed() {
-        if (::webView.isInitialized && webView.canGoBack()) webView.goBack()
-        else super.onBackPressed()
+        if (::webView.isInitialized && webView.canGoBack()) webView.goBack() else super.onBackPressed()
     }
 
     companion object { private const val REQUEST_SCREENING = 4201; private const val REQUEST_NOTIFICATIONS = 4202 }
