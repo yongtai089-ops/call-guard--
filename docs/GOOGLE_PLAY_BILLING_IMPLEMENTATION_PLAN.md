@@ -36,6 +36,7 @@ Flutter公式 `in_app_purchase` パッケージを候補とする。2026-12-10�
 
 - AuthorizationのSupabaseユーザーJWTを検証し、ユーザーIDはJWTから取得する。リクエスト本文のuser_idは認可に使用しない。
 - 購入トークン、商品IDを受け取り、Google OAuthのサービスアカウント認証でGoogle Play Developer APIを呼び出す。
+- 購入開始時にSupabaseユーザーUUIDのSHA-256ハッシュをGoogle PlayのobfuscatedAccountIdへ設定し、API応答の`externalAccountIdentifiers.obfuscatedExternalAccountId`と一致することを確認する。メールアドレスなどの個人情報は渡さない。
 - `purchases.subscriptionsv2.get` を使用し、パッケージ名・商品ID・契約状態・有効期限・購入トークンを照合する。
 - 対象商品以外、別パッケージ、期限切れ、保留中、無効・取り消し済みの購入を拒否する。
 - 有効な購入だけをサーバーDBへ反映する。トークンが別アカウントへ既に紐付いている場合は拒否する。
@@ -130,6 +131,9 @@ SupabaseのSecret/Service RoleキーもFlutterアプリやGitHubのソースコ�
 
 ## 8. 現在の実装状況
 
+- Supabase Edge Function `verify-play-purchase`：デプロイ済み（JWT必須）。Googleサービスアカウント秘密情報が未設定の場合は503でfail closed。
+- Supabase Edge Function `get-subscription-status`：デプロイ済み（JWT必須）。契約情報がなければ非契約を返す。
+- Google Play RTDN Webhook：未実装
 - 課金用の非公開DBテーブル（`private.play_subscription_entitlements` / `private.play_rtdn_events`）を既存Supabase本番プロジェクトへ作成済み
 - 両テーブルでRLS有効化済み。anon/authenticatedのSELECT権限なし、service_roleのみSELECT権限ありをSQLで検証済み
 - テーブル作成SQLの参照記録：[SUPABASE_BILLING_SCHEMA.sql](SUPABASE_BILLING_SCHEMA.sql)。CLI生成の正式migration履歴への取り込みは未実施
