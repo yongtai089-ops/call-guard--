@@ -711,7 +711,7 @@ class _AccountPageState extends State<AccountPage> {
       builder: (dialogContext) => AlertDialog(
         title: const Text('アカウントを削除しますか？'),
         content: const Text(
-          'アカウントを完全に削除します。自分の投稿履歴と、承認済みの公開報告も削除されます。この操作は取り消せません。',
+          'アカウントを完全に削除します。自分の投稿履歴と、承認済みの公開報告も削除されます。この操作は取り消せません。\n\n注意：アカウント削除だけではGoogle Playの定期購入は解約されません。継続課金を停止する場合は、先にGoogle Playの「お支払いと定期購入」から解約してください。',
         ),
         actions: [
           TextButton(
