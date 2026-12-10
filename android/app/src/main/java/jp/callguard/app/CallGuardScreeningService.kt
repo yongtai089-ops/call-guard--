@@ -36,6 +36,11 @@ class CallGuardScreeningService : CallScreeningService() {
             .build()
         respondToCall(callDetails, response)
 
+        // Do not transmit a caller number when the user has disabled the only alert channel.
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return
+
         val number = callDetails.handle?.schemeSpecificPart ?: return
         executor.execute {
             val match = SupabasePublicLookup.find(number) ?: return@execute
