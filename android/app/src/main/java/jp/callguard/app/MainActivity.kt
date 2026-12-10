@@ -55,6 +55,10 @@ class MainActivity : Activity() {
     }
 
     private fun launchScreeningRoleRequest() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            Toast.makeText(this, "着信識別の設定にはAndroid 10以降が必要です。", Toast.LENGTH_LONG).show()
+            return
+        }
         val manager = getSystemService(RoleManager::class.java)
         if (!manager.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING)) {
             Toast.makeText(this, "この端末では着信識別機能を利用できません。", Toast.LENGTH_LONG).show()
