@@ -9,6 +9,8 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
@@ -21,21 +23,41 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(20, 16, 20, 0) }
+        WebView.setWebContentsDebuggingEnabled(false)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(20, 16, 20, 0)
+        }
         val title = TextView(this).apply { text = "Call Guard"; textSize = 24f }
-        val activate = Button(this).apply { text = "着信識別機能を設定する"; setOnClickListener { requestScreeningRole() } }
+        val activate = Button(this).apply {
+            text = "着信識別機能を設定する"
+            setOnClickListener { requestScreeningRole() }
+        }
         webView = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.allowFileAccess = false
             settings.allowContentAccess = false
-            webViewClient = WebViewClient()
+            settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) settings.safeBrowsingEnabled = true
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    val uri = request.url
+                    if (uri.scheme == "https" && uri.host == ALLOWED_WEB_HOST) return false
+                    if (uri.scheme == "https" || uri.scheme == "http") {
+                        startActivity(Intent(Intent.ACTION_VIEW, uri))
+                    }
+                    return true
+                }
+            }
             webChromeClient = WebChromeClient()
-            loadUrl("https://yongtai089-ops.github.io/call-guard--/")
+            loadUrl(HOME_URL)
         }
         root.addView(title)
         root.addView(activate)
-        root.addView(webView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        root.addView(webView, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
         setContentView(root)
     }
 
@@ -45,7 +67,9 @@ class MainActivity : Activity() {
             .setMessage("この機能を有効にすると、着信した電話番号をCall GuardのSupabaseサーバーへ送信し、管理者が承認した注意情報と照合します。照合結果がある場合は通知します。通話内容は取得せず、電話を自動拒否することもありません。番号照合のための通信に同意して続けますか？")
             .setNegativeButton("キャンセル", null)
             .setPositiveButton("同意して続ける") { _, _ ->
-                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                if (Build.VERSION.SDK_INT >= 33 &&
+                    checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                ) {
                     requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
                 } else {
                     launchScreeningRoleRequest()
@@ -72,7 +96,11 @@ class MainActivity : Activity() {
         startActivityForResult(manager.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING), REQUEST_SCREENING)
     }
 
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQUEST_NOTIFICATIONS) {
             // Notification permission is optional; continue to the Android call-screening role request either way.
@@ -93,5 +121,10 @@ class MainActivity : Activity() {
         if (::webView.isInitialized && webView.canGoBack()) webView.goBack() else super.onBackPressed()
     }
 
-    companion object { private const val REQUEST_SCREENING = 4201; private const val REQUEST_NOTIFICATIONS = 4202 }
+    companion object {
+        private const val HOME_URL = "https://yongtai089-ops.github.io/call-guard--/"
+        private const val ALLOWED_WEB_HOST = "yongtai089-ops.github.io"
+        private const val REQUEST_SCREENING = 4201
+        private const val REQUEST_NOTIFICATIONS = 4202
+    }
 }
