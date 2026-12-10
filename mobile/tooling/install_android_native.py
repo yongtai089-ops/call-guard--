@@ -14,13 +14,13 @@ if gradle_path is None:
 gradle = gradle_path.read_text(encoding="utf-8")
 if gradle_path.name.endswith(".kts"):
     patterns = [
-        (r"minSdk\\s*=\\s*flutter\\.minSdkVersion", "minSdk = 29"),
-        (r"minSdk\\s*=\\s*\\d+", "minSdk = 29"),
+        (r"minSdk\s*=\s*flutter\.minSdkVersion", "minSdk = 29"),
+        (r"minSdk\s*=\s*\d+", "minSdk = 29"),
     ]
 else:
     patterns = [
-        (r"minSdkVersion\\s+flutter\\.minSdkVersion", "minSdkVersion 29"),
-        (r"minSdkVersion\\s+\\d+", "minSdkVersion 29"),
+        (r"minSdkVersion\s+flutter\.minSdkVersion", "minSdkVersion 29"),
+        (r"minSdkVersion\s+\d+", "minSdkVersion 29"),
     ]
 for pattern, replacement in patterns:
     gradle, count = re.subn(pattern, replacement, gradle, count=1)
