@@ -541,6 +541,57 @@ class _AccountPageState extends State<AccountPage> {
       if (mounted) setState(() => message = '再設定メールを送信しました。メールをご確認ください。');
     } catch (_) { if (mounted) setState(() => message = '再設定メールを送信できませんでした。'); }
   }
+  Future<void> deleteAccount() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('アカウントを削除しますか？'),
+        content: const Text(
+          'アカウントを完全に削除します。自分の投稿履歴と、承認済みの公開報告も削除されます。この操作は取り消せません。',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('キャンセル'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('完全に削除する'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() { busy = true; message = null; });
+    try {
+      final response = await Supabase.instance.client.functions.invoke('delete-account');
+      final data = response.data;
+      if (response.status != 200 || data is! Map || data['success'] != true) {
+        throw Exception('Account deletion was not confirmed by the server.');
+      }
+      try {
+        await Supabase.instance.client.auth.signOut(scope: SignOutScope.local);
+      } catch (_) {
+        // The Auth identity has already been deleted; clear local UI state below.
+      }
+      if (mounted) {
+        setState(() {
+          busy = false;
+          message = 'アカウントと関連する投稿を削除しました。';
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          busy = false;
+          message = '削除を完了できませんでした。通信状況を確認して再度お試しください。';
+        });
+      }
+    }
+  }
+
   Future<void> logout() async {
     await Supabase.instance.client.auth.signOut();
     if (mounted) setState(() => message = 'ログアウトしました。');
@@ -559,7 +610,13 @@ class _AccountPageState extends State<AccountPage> {
           const Icon(Icons.account_circle_outlined, size: 48),
           Text(user.email ?? 'ログイン中'),
           const SizedBox(height: 12),
-          FilledButton.tonal(onPressed: logout, child: const Text('ログアウト')),
+          FilledButton.tonal(onPressed: busy ? null : logout, child: const Text('ログアウト')),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: busy ? null : deleteAccount,
+            icon: const Icon(Icons.delete_forever_outlined, color: Colors.redAccent),
+            label: const Text('アカウントを完全に削除', style: TextStyle(color: Colors.redAccent)),
+          ),
         ] else ...[
           const Text('ログインすると投稿履歴をアカウントに保存できます。', style: TextStyle(color: Colors.white70)),
           const SizedBox(height: 12),
