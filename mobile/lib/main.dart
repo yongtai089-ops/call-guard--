@@ -595,6 +595,19 @@ String normalizePhone(String value) {
   if (national.startsWith('0')) national = national.substring(1);
   return '0$national';
 }
+List<String> phoneSearchVariants(String normalized) {
+  if (normalized.startsWith('0') && normalized.length >= 7) {
+    return [
+      normalized,
+      '81${normalized.substring(1)}',
+      '81${normalized}',
+      '0081${normalized.substring(1)}',
+      '0081${normalized}',
+    ];
+  }
+  return [normalized];
+}
+
 String authMessage(AuthException error) {
   final message = error.message.toLowerCase();
   if (message.contains('invalid login credentials')) return 'メールアドレスまたはパスワードが違います。';
