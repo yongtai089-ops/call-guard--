@@ -2,7 +2,6 @@ package jp.callguard.app
 
 import java.net.HttpURLConnection
 import java.net.URL
-import java.net.URLEncoder
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -16,44 +15,24 @@ object SupabasePublicLookup {
     fun find(number: String): CallerMatch? {
         val normalized = normalize(number)
         if (normalized.length !in 7..20) return null
-
-        val rpcBody = JSONObject().put("p_phone", number).toString()
-        val published = request("/rest/v1/rpc/lookup_published_phone_reports", "POST", rpcBody)
-        parseMatch(published)?.let { return it }
-
-        val variants = phoneSearchVariants(normalized)
-        val internalFilter = "in.(${variants.joinToString(",")})"
-        val internal = request(
-            "/rest/v1/published_reports?select=category,description,company_name&phone_number=" +
-                encode(internalFilter) + "&order=created_at.desc&limit=1"
-        )
-        parseMatch(internal)?.let { return it }
-
-        val external = request(
-            "/rest/v1/external_phone_records?select=category,description,company_name&normalized_number=" +
-                encode("eq.$normalized") + "&review_status=eq.approved&is_active=eq.true&limit=1"
-        )
-        return parseMatch(external)
+        val body = JSONObject().put("p_phone", number).toString()
+        return parseMatch(request("/rest/v1/rpc/lookup_public_caller_alerts", body))
     }
 
-    private fun request(path: String, method: String = "GET", body: String? = null): String? {
+    private fun request(path: String, body: String): String? {
         var connection: HttpURLConnection? = null
         return try {
             connection = (URL(BASE_URL + path).openConnection() as HttpURLConnection).apply {
-                requestMethod = method
+                requestMethod = "POST"
                 connectTimeout = 1800
                 readTimeout = 1800
+                doOutput = true
                 setRequestProperty("apikey", PUBLISHABLE_KEY)
                 setRequestProperty("Authorization", "Bearer $PUBLISHABLE_KEY")
                 setRequestProperty("Accept", "application/json")
-                if (body != null) {
-                    doOutput = true
-                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                }
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
             }
-            if (body != null) {
-                connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-            }
+            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             if (connection.responseCode !in 200..299) null
             else connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
         } catch (_: Exception) {
@@ -92,11 +71,4 @@ object SupabasePublicLookup {
         else if (digits != national && national.isNotEmpty()) "0$national"
         else national
     }
-
-    private fun phoneSearchVariants(number: String): List<String> =
-        if (number.startsWith("0") && number.length >= 7) {
-            listOf(number, "81" + number.drop(1), "81$number", "0081" + number.drop(1), "0081$number").distinct()
-        } else listOf(number)
-
-    private fun encode(value: String): String = URLEncoder.encode(value, "UTF-8")
 }
