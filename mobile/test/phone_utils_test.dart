@@ -37,7 +37,7 @@ void main() {
         description: '',
         userId: 'user-123',
       );
-      expect(payload['name'], isNull);
+      expect(payload['name'], '匿名ユーザー');
       expect(payload['description'], isNull);
       expect(payload['user_id'], 'user-123');
     });
