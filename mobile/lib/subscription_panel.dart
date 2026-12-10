@@ -109,7 +109,7 @@ class _SubscriptionPanelState extends State<SubscriptionPanel> {
         final offers = detail.productDetails.subscriptionOfferDetails;
         if (index == null || offers == null || index < 0 || index >= offers.length) continue;
         final offer = offers[index];
-        final token = offer.offerToken;
+        final token = detail.offerToken;
         final phases = offer.pricingPhases;
         if (token == null || token.isEmpty || phases.isEmpty) continue;
         final first = phases.first;
