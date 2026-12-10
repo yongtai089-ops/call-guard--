@@ -145,6 +145,8 @@ import android.telecom.CallScreeningService
 
 class CallGuardScreeningService : CallScreeningService() {
     override fun onScreenCall(details: Call.Details) {
+        // Call Guard identifies incoming callers only; never warn on outgoing calls.
+        if (details.callDirection != Call.Details.DIRECTION_INCOMING) return
         val number = details.handle?.schemeSpecificPart.orEmpty()
         val normalized = normalizeJapaneseNumber(number)
         val knownNumbers = getSharedPreferences("call_guard", Context.MODE_PRIVATE)
