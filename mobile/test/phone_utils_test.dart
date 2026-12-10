@@ -21,7 +21,7 @@ void main() {
 
   group('phoneSearchVariants', () {
     test('searches both domestic and +81 stored formats', () {
-      expect(phoneSearchVariants('09012345678'), ['09012345678', '819012345678']);
+      expect(phoneSearchVariants('09012345678'), ['09012345678', '819012345678', '8109012345678', '00819012345678', '008109012345678']);
     });
 
     test('does not add a Japanese country prefix to unrelated input', () {
