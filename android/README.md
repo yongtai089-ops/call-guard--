@@ -3,7 +3,7 @@
 ## Implemented
 - Kotlin Android app shell with WebView connection to the existing Call Guard site.
 - Android `CallScreeningService` and onboarding to request the system call-screening role.
-- Public Supabase lookup against `published_reports` (using an invoker-security RPC that normalizes domestic and international Japanese number formats) and approved/active `external_phone_records`.
+- Public Supabase lookup through one invoker-security RPC that normalizes Japanese number formats and checks both approved user reports and approved/active external records.
 - A notification is shown when an approved report matches an incoming number; tapping it opens a caller-detail screen.
 - Outgoing calls are ignored. Incoming calls are immediately allowed before any network lookup, within the Android call-screening response window.
 - Lock-screen notification previews hide report details.
