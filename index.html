@@ -114,7 +114,7 @@ function getReports(){
 }
 function saveReports(items){ localStorage.setItem('cgReports',JSON.stringify(items)); }
 function normalizeNumber(number){
- const raw=String(number||'').trim();
+ const raw=String(number||'').trim().replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-0xFEE0));
  const digits=raw.replace(/[^0-9]/g,'');
  const international=raw.startsWith('+81')||digits.startsWith('0081')||(digits.startsWith('81')&&digits.length>=11);
  if(!international)return digits;
