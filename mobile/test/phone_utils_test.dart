@@ -1,0 +1,27 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:call_guard/main.dart';
+
+void main() {
+  group('normalizePhone', () {
+    test('removes spaces, hyphens and plus signs', () {
+      expect(normalizePhone('+81 90-1234-5678'), '819012345678');
+    });
+
+    test('keeps digits only', () {
+      expect(normalizePhone('(03) 1234-5678'), '0312345678');
+    });
+
+    test('returns empty for non-numeric input', () {
+      expect(normalizePhone('abc-+-()'), '');
+    });
+  });
+
+  group('authMessage', () {
+    test('provides a safe Japanese message for invalid credentials', () {
+      expect(
+        authMessage(const AuthException('Invalid login credentials')),
+        'メールアドレスまたはパスワードが違います。',
+      );
+    });
+  });
+}
