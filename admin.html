@@ -34,6 +34,27 @@ button{border:0;border-radius:8px;padding:12px 15px;color:#fff;font-weight:bold;
 <div id="adminMessage" class="notice">権限を確認しています…</div>
 <div id="reports"></div>
 </div>
+<div class="card">
+<h2>外部公開情報源の登録</h2>
+<p class="muted">利用規約・ライセンスを確認し、機械取得と再掲載が許可されたHTTPSのJSONフィードだけを登録してください。Google検索結果ページや無断スクレイピング先は登録しないでください。</p>
+<input id="sourceName" placeholder="情報源の名称">
+<input id="sourceUrl" type="url" placeholder="JSONフィードURL（HTTPS）">
+<input id="licenseUrl" type="url" placeholder="利用規約・ライセンスURL（HTTPS）">
+<label class="muted"><input id="sourceTerms" type="checkbox" style="width:auto"> 取得・保存・再掲載の条件を確認済み</label>
+<label class="muted"><input id="sourceAutoPublish" type="checkbox" style="width:auto"> この情報源は自動公開を許可（十分に信頼できる場合のみ）</label>
+<button class="primary" onclick="addSource()">情報源を登録</button>
+<div id="sourceMessage" class="notice">情報源は初期状態で自動有効化されます。利用条件を確認したものだけ登録してください。</div>
+<div id="sources"></div>
+</div>
+<div class="card">
+<div class="row"><h2 style="flex:1">外部情報の審査</h2><button class="secondary" onclick="loadExternalRecords()">再読み込み</button></div>
+<div id="externalMessage" class="notice">外部情報を読み込んでいます…</div>
+<div id="externalRecords"></div>
+</div>
+<div class="card">
+<h2>自動更新の実行履歴</h2>
+<div id="syncRuns" class="notice">更新履歴を読み込んでいます…</div>
+</div>
 </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -67,7 +88,7 @@ async function checkAdmin(){
   $('adminMessage').textContent='このアカウントには管理者権限がありません。アカウント作成後、運営側で管理者登録が必要です。';
   $('reports').innerHTML='';return;
  }
- await loadReports();
+ await Promise.all([loadReports(),loadExternalRecords(),loadSources(),loadSyncRuns()]);
 }
 function renderReports(items){
  $('adminMessage').textContent='審査待ち：'+items.length+'件（最大200件）';
@@ -87,6 +108,68 @@ async function review(id,status){
  if(error){alert('処理に失敗しました。\n'+(error.message||'')+'\n'+(error.details||'')+'\n'+(error.hint||'')+'\nコード：'+(error.code||''));return;}
  if(!data){alert('この投稿は既に処理済みか、見つかりません。');}
  await loadReports();
+}
+async function addSource(){
+ const name=$('sourceName').value.trim();
+ const sourceUrl=$('sourceUrl').value.trim();
+ const licenseUrl=$('licenseUrl').value.trim();
+ if(!name||!sourceUrl||!licenseUrl){$('sourceMessage').textContent='名称・フィードURL・ライセンスURLを入力してください。';return;}
+ if(!$('sourceTerms').checked){$('sourceMessage').textContent='利用条件の確認チェックが必要です。';return;}
+ let source,license;
+ try{source=new URL(sourceUrl);license=new URL(licenseUrl);}catch(e){$('sourceMessage').textContent='URLの形式を確認してください。';return;}
+ if(source.protocol!=='https:'||license.protocol!=='https:'||source.username||source.password){$('sourceMessage').textContent='HTTPSのURLのみ登録できます。';return;}
+ $('sourceMessage').textContent='登録しています…';
+ const {error}=await client.from('external_phone_sources').insert({
+  name,source_url:source.toString(),allowed_host:source.hostname.toLowerCase(),
+  license_url:license.toString(),terms_reviewed_at:new Date().toISOString(),
+  enabled:true,auto_publish:$('sourceAutoPublish').checked,
+  records_path:'records',
+  field_map:{phone_number:'phone_number',category:'category',description:'description',company_name:'company_name',source_url:'source_url',published_at:'published_at'}
+ });
+ if(error){$('sourceMessage').textContent='登録できませんでした。重複名称や管理者権限を確認してください。';return;}
+ $('sourceName').value='';$('sourceUrl').value='';$('licenseUrl').value='';
+ $('sourceTerms').checked=false;$('sourceAutoPublish').checked=false;
+ $('sourceMessage').textContent='情報源を登録しました。次回の定期更新でJSONフィードを確認します。';
+ await loadSources();
+}
+async function loadSources(){
+ const {data,error}=await client.from('external_phone_sources')
+  .select('id,name,source_url,license_url,enabled,auto_publish,last_checked_at,last_success_at,last_error')
+  .order('created_at',{ascending:false}).limit(100);
+ if(error){$('sources').textContent='情報源一覧を取得できませんでした。';return;}
+ $('sources').innerHTML=(data||[]).map(s=>'<article class="item"><b>'+escapeHTML(s.name)+'</b><p class="muted">'+escapeHTML(s.source_url)+'</p><p class="muted">状態：'+(s.enabled?'有効':'停止')+' ／ 自動公開：'+(s.auto_publish?'許可':'審査後')+'</p><p class="muted">最終確認：'+escapeHTML(s.last_checked_at?new Date(s.last_checked_at).toLocaleString('ja-JP'):'未実行')+'</p><p class="muted">'+escapeHTML(s.last_error||'エラーなし')+'</p><button class="secondary" onclick="toggleSource(\''+s.id+'\','+(!s.enabled)+')">'+(s.enabled?'停止':'有効化')+'</button></article>').join('')||'<p class="muted">登録済みの情報源はありません。</p>';
+}
+async function toggleSource(id,enabled){
+ const {error}=await client.from('external_phone_sources').update({enabled}).eq('id',id);
+ if(error){alert('情報源の状態を変更できませんでした。');return;}
+ await loadSources();
+}
+async function loadExternalRecords(){
+ $('externalMessage').textContent='外部情報を読み込んでいます…';
+ const {data,error}=await client.from('external_phone_records')
+  .select('id,phone_number,category,description,company_name,source_name,source_record_url,review_status,created_at')
+  .eq('review_status','pending').order('created_at',{ascending:true}).limit(200);
+ if(error){$('externalMessage').textContent='外部情報を取得できませんでした。';return;}
+ $('externalMessage').textContent='審査待ち外部情報：'+(data||[]).length+'件';
+ $('externalRecords').innerHTML=(data||[]).map(r=>'<article class="item"><span class="tag">'+escapeHTML(r.source_name)+'</span><h3>'+escapeHTML(r.phone_number)+'</h3><p>'+escapeHTML(r.company_name||'')+'</p><p>'+escapeHTML(r.category)+'：'+escapeHTML(r.description||'詳細なし')+'</p><p class="muted">'+(r.source_record_url?'<a href="'+escapeHTML(r.source_record_url)+'" target="_blank" rel="noopener noreferrer">出典を確認</a>':'')+'</p><button class="approve" onclick="reviewExternal('+Number(r.id)+',\'approved\')">承認</button><button class="reject" onclick="reviewExternal('+Number(r.id)+',\'rejected\')">却下</button></article>').join('')||'<p class="muted">審査待ちの外部情報はありません。</p>';
+}
+async function reviewExternal(id,status){
+ const label=status==='approved'?'承認':'却下';
+ if(!confirm('この外部情報を'+label+'しますか？'))return;
+ const {data:userData}=await client.auth.getUser();
+ const {data,error}=await client.from('external_phone_records').update({
+  review_status:status,reviewed_by:userData.user?.id||null,reviewed_at:new Date().toISOString()
+ }).eq('id',id).eq('review_status','pending').select('id').maybeSingle();
+ if(error){alert('処理に失敗しました。');return;}
+ if(!data)alert('この情報は既に処理済みです。');
+ await loadExternalRecords();
+}
+async function loadSyncRuns(){
+ const {data,error}=await client.from('external_phone_sync_runs')
+  .select('id,source_name,started_at,finished_at,status,fetched_count,inserted_or_updated_count,error_summary')
+  .order('started_at',{ascending:false}).limit(20);
+ if(error){$('syncRuns').textContent='更新履歴を取得できませんでした。';return;}
+ $('syncRuns').innerHTML=(data||[]).map(r=>escapeHTML(new Date(r.started_at).toLocaleString('ja-JP'))+' ／ '+escapeHTML(r.source_name)+' ／ '+escapeHTML(r.status)+' ／ 取得 '+Number(r.fetched_count)+'件・保存 '+Number(r.inserted_or_updated_count)+'件'+(r.error_summary?' ／ '+escapeHTML(r.error_summary):'')).join('<br>')||'まだ自動更新は実行されていません。';
 }
 async function logout(){
  await client.auth.signOut();$('dashboard').style.display='none';$('loginCard').style.display='block';$('authMessage').textContent='ログアウトしました。';
