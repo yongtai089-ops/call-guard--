@@ -108,6 +108,7 @@ $('delete').addEventListener('click', async () => {
     const { data, error } = await client.functions.invoke('delete-account', { method: 'POST' });
     if (error || data?.success !== true) throw new Error('deletion_not_confirmed');
     try { await client.auth.signOut({ scope: 'local' }); } catch (_) {}
+    try { localStorage.removeItem('cgReports'); } catch (_) {}
     currentUser = null;
     $('password').value = '';
     renderSession(null);
