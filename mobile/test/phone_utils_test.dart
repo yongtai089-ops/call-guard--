@@ -4,6 +4,24 @@ import 'package:call_guard/subscription_panel.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
+  group('moderation error classification', () {
+    test('recognizes PostgREST permission and RLS errors', () {
+      expect(
+        isModerationPermissionError(
+          PostgrestException(message: 'permission denied', code: '42501'),
+        ),
+        isTrue,
+      );
+      expect(
+        isModerationPermissionError(
+          PostgrestException(message: 'other database error', code: '23505'),
+        ),
+        isFalse,
+      );
+      expect(isModerationPermissionError(Exception('network error')), isFalse);
+    });
+  });
+
   group('subscription pricing validation', () {
     test('accepts exactly 30 free days followed by monthly recurring price', () {
       expect(

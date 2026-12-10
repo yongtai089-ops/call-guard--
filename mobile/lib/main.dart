@@ -12,6 +12,9 @@ const authRedirectUrl = 'jp.callguard.app://auth-callback';
 
 const callGuardChannel = MethodChannel('jp.callguard/native');
 
+bool isModerationPermissionError(Object error) =>
+    error is PostgrestException && error.code == '42501';
+
 Future<void> refreshCallCache() async {
   try {
     // Fetch in small pages because Supabase projects commonly enforce a
@@ -530,8 +533,24 @@ class _AdminModerationPanelState extends State<AdminModerationPanel> {
       }
       await refreshCallCache();
       await loadQueue();
+    } on PostgrestException catch (exception) {
+      if (isModerationPermissionError(exception)) {
+        // A previous review may have changed the pending row before this
+        // request arrived. Refresh the queue and explain the stale action.
+        await loadQueue();
+        if (mounted) {
+          setState(() {
+            error = 'この投稿は既に審査済みか、審査権限がありません。一覧を更新しました。';
+          });
+        }
+      } else if (mounted) {
+        setState(() {
+          loading = false;
+          error = '投稿を更新できませんでした。通信状況を確認してください。';
+        });
+      }
     } catch (_) {
-      if (mounted) setState(() { loading = false; error = '更新できませんでした。管理者権限と通信状況を確認してください。'; });
+      if (mounted) setState(() { loading = false; error = '更新できませんでした。通信状況を確認してください。'; });
     }
   }
 
