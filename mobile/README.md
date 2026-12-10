@@ -18,8 +18,9 @@ FlutterベースのAndroid/iOS共通アプリ基盤です。Android版を先行�
 - Supabase側の投稿レート制限（ログインユーザーは1時間5件、匿名は同一電話番号につき1時間3件。認証IDの偽装とクライアント時刻の偽装を防止）
 
 ## CIビルド確認（2026-12-10）
-- GitHub Actions run `48480313868`：Android App Bundle生成まで成功（旧コミットの動作確認用）
-- 最新コミット `368fd9c` は解析・Flutter自動テスト成功、Android App Bundle生成中（完了確認待ち）
+- GitHub Actions run `48481931361`（commit `d70eb876`）：Flutter解析・自動テスト・Android App Bundle生成・成果物アップロードの全工程が成功
+- 成果物 `call-guard-android-aab`：約52.1 MB、2026-12-24 05:54 UTCまで保存
+- 対象コミットには管理者審査の競合対策、アカウント削除後のローカルセッション消去順序の改善、投稿レート制限の利用者向けエラー表示を含む
 - Flutter解析：成功
 - Flutter自動テスト：成功
 - 成果物：`call-guard-android-aab`（GitHub Actions artifact、14日間保存）
