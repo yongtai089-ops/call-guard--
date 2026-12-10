@@ -90,5 +90,31 @@ android {
         self.assert_manifest_installed(main)
 
 
+    def test_screening_service_only_warns_for_incoming_calls_and_always_allows_them(self):
+        app, main = self.run_installer(
+            "build.gradle.kts",
+            """
+android {
+    namespace = "jp.callguard.app"
+    compileSdk = flutter.compileSdkVersion
+    defaultConfig {
+        applicationId = "jp.callguard.app"
+        minSdk = flutter.minSdkVersion
+        targetSdk = flutter.targetSdkVersion
+    }
+}
+""",
+        )
+        service = (main / "kotlin/jp/callguard/app/CallGuardScreeningService.kt").read_text(encoding="utf-8")
+        self.assertIn("details.callDirection != Call.Details.DIRECTION_INCOMING) return", service)
+        allow_call = "respondToCall(details, CallResponse.Builder().setDisallowCall(false).build())"
+        self.assertIn(allow_call, service)
+        self.assertLess(service.index(allow_call), service.index("getSharedPreferences"))
+        self.assertNotIn("setDisallowCall(true)", service)
+        self.assertIn("Notification.VISIBILITY_PRIVATE", service)
+        manifest = (main / "AndroidManifest.xml").read_text(encoding="utf-8")
+        self.assertNotIn("READ_CALL_LOG", manifest)
+
+
 if __name__ == "__main__":
     unittest.main()
