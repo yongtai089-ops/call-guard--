@@ -114,7 +114,66 @@ android {
         self.assertIn("Notification.VISIBILITY_PRIVATE", service)
         manifest = (main / "AndroidManifest.xml").read_text(encoding="utf-8")
         self.assertNotIn("READ_CALL_LOG", manifest)
+        self.assertNotIn("READ_CONTACTS", manifest)
+        self.assertIn('android:permission="android.permission.BIND_SCREENING_SERVICE"', manifest)
+        self.assertIn('android:exported="true"', manifest)
+        self.assertIn('android:name=".CallGuardScreeningService"', manifest)
+        self.assertIn('android:name="android.telecom.CallScreeningService"', manifest)
 
+    def test_installer_fails_closed_when_min_sdk_cannot_be_verified(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name)
+        app = root / "mobile/android/app"
+        main = app / "src/main"
+        main.mkdir(parents=True)
+        manifest_path = main / "AndroidManifest.xml"
+        original_manifest = (
+            '<manifest xmlns:android="http://schemas.android.com/apk/res/android" '
+            'package="jp.callguard.app"><application android:label="app"></application></manifest>'
+        )
+        manifest_path.write_text(original_manifest, encoding="utf-8")
+        (app / "build.gradle.kts").write_text(
+            "android { defaultConfig { applicationId = \"jp.callguard.app\" } }",
+            encoding="utf-8",
+        )
+        result = subprocess.run(
+            [sys.executable, str(INSTALLER)],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Could not identify the app minSdk setting", result.stderr)
+        self.assertEqual(manifest_path.read_text(encoding="utf-8"), original_manifest)
+
+    def test_installer_refuses_duplicate_service_injection(self):
+        app, main = self.run_installer(
+            "build.gradle.kts",
+            """
+android {
+    namespace = "jp.callguard.app"
+    compileSdk = flutter.compileSdkVersion
+    defaultConfig {
+        applicationId = "jp.callguard.app"
+        minSdk = flutter.minSdkVersion
+        targetSdk = flutter.targetSdkVersion
+    }
+}
+""",
+        )
+        result = subprocess.run(
+            [sys.executable, str(INSTALLER)],
+            cwd=app.parents[2],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("already installed", result.stderr)
+        manifest = (main / "AndroidManifest.xml").read_text(encoding="utf-8")
+        self.assertEqual(manifest.count("CallScreeningService"), 2)
 
 if __name__ == "__main__":
     unittest.main()
