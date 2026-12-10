@@ -585,7 +585,16 @@ class ReportCard extends StatelessWidget {
   }
 }
 
-String normalizePhone(String value) => value.replaceAll(RegExp(r'[^0-9]'), '');
+String normalizePhone(String value) {
+  final digits = value.replaceAll(RegExp(r'[^0-9]'), '');
+  final international = value.trim().startsWith('+81') ||
+      digits.startsWith('0081') ||
+      (digits.startsWith('81') && digits.length >= 11);
+  if (!international) return digits;
+  var national = digits.startsWith('0081') ? digits.substring(4) : digits.substring(2);
+  if (national.startsWith('0')) national = national.substring(1);
+  return '0$national';
+}
 String authMessage(AuthException error) {
   final message = error.message.toLowerCase();
   if (message.contains('invalid login credentials')) return 'メールアドレスまたはパスワードが違います。';
