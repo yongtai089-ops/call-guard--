@@ -147,7 +147,7 @@ class _ReportPageState extends State<ReportPage> {
     try {
       final user = Supabase.instance.client.auth.currentUser;
       await Supabase.instance.client.from('reports').insert({
-        'name': category, 'phone_number': number, 'category': category,
+        'name': '匿名ユーザー', 'phone_number': number, 'category': category,
         'description': description.isEmpty ? null : description,
         'status': 'pending', 'user_id': user?.id,
       });
