@@ -36,7 +36,25 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11.1"
-      - name: Build debug APK and release bundle (unsigned validation)
+      - name: Configure release signing when repository secrets exist
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/call-guard-release.jks"
+            echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/call-guard-release.jks" >> "$GITHUB_ENV"
+            echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "Release signing configured."
+          else
+            echo "Release signing secrets are not configured; the AAB will be unsigned."
+          fi
+      - name: Run tests and build APK/AAB
         working-directory: android
         run: gradle testDebugUnitTest assembleDebug bundleRelease
       - name: Upload debug APK
@@ -48,6 +66,6 @@ jobs:
       - name: Upload unsigned release bundle for validation only
         uses: actions/upload-artifact@v4
         with:
-          name: call-guard-unsigned-aab-validation
+          name: call-guard-release-aab-candidate
           path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
