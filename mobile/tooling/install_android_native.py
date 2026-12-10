@@ -10,6 +10,8 @@ permission_block = """    <uses-permission android:name="android.permission.POST
 """
 if "<application" not in manifest:
     raise SystemExit("AndroidManifest.xml has no application element.")
+# flutter create uses the package project name as the launcher label; expose the product name instead.
+manifest = manifest.replace('android:label="app"', 'android:label="Call Guard"', 1)
 manifest = manifest.replace("<application", permission_block + "    <application", 1)
 service_block = """
         <service
