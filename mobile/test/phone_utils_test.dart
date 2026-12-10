@@ -5,7 +5,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 void main() {
   group('normalizePhone', () {
     test('removes spaces, hyphens and plus signs', () {
-      expect(normalizePhone('+81 90-1234-5678'), '819012345678');
+      expect(normalizePhone('+81 90-1234-5678'), '09012345678');
+      expect(normalizePhone('+81 (0)90-1234-5678'), '09012345678');
+      expect(normalizePhone('0081 3-1234-5678'), '0312345678');
     });
 
     test('keeps digits only', () {
