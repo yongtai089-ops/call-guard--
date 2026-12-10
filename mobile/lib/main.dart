@@ -246,7 +246,7 @@ class CallProtectionPanel extends StatefulWidget {
   @override
   State<CallProtectionPanel> createState() => _CallProtectionPanelState();
 }
-class _CallProtectionPanelState extends State<CallProtectionPanel> {
+class _CallProtectionPanelState extends State<CallProtectionPanel> with WidgetsBindingObserver {
   bool supported = false;
   bool enabled = false;
   bool busy = true;
@@ -255,7 +255,19 @@ class _CallProtectionPanelState extends State<CallProtectionPanel> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     checkStatus();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) checkStatus();
   }
 
   Future<void> checkStatus() async {
@@ -279,8 +291,8 @@ class _CallProtectionPanelState extends State<CallProtectionPanel> {
   Future<void> enable() async {
     setState(() => busy = true);
     try {
-      await callGuardChannel.invokeMethod('requestCallScreeningRole');
       await callGuardChannel.invokeMethod('requestNotificationPermission');
+      await callGuardChannel.invokeMethod('requestCallScreeningRole');
       await refreshCallCache();
     } catch (_) {
       // The user may cancel the Android system confirmation dialog.
