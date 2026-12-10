@@ -22,7 +22,7 @@ Open this `android/` directory in Android Studio with JDK 17, Gradle 8.11.1, And
 
 ## Required before Google Play release
 - Confirm the final application ID. Current provisional ID: `jp.callguard.app`. It must match the Play Console package name and cannot be casually changed after publication.
-- Configure a protected upload keystore and the four GitHub repository secrets: `ANDROID_KEYSTORE_BASE64` (base64-encoded `.jks`/`.keystore`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. Never commit keystore files or passwords. Back up the upload key securely; losing it can complicate app updates.
+- Configure a protected upload keystore and the four GitHub repository secrets described in [`docs/android-upload-key-setup.md`](../docs/android-upload-key-setup.md). Never commit keystore files or passwords. Back up the upload key securely; losing it can complicate app updates.
 - Replace the draft privacy policy placeholders in `../privacy.html` with the operator identity, contact channel, retention periods, processor/location details and effective date.
 - Review Play Console Data safety, permissions, call-screening policy declarations, account deletion, target API 36 and testing requirements.
 - Resolve the Supabase Security Advisor warning for leaked-password protection: enable compromised-password checks in Supabase Auth before public launch. The private Play billing tables intentionally have no client-facing RLS policies.
