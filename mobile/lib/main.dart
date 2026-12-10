@@ -197,21 +197,29 @@ class _HistoryPageState extends State<HistoryPage> {
     return List<Map<String, dynamic>>.from(rows);
   }
   @override
-  Widget build(BuildContext context) {
-    if (Supabase.instance.client.auth.currentUser == null) {
-      return const Center(child: Padding(padding: EdgeInsets.all(28),
-        child: Notice(title: '履歴を見るにはログインしてください', detail: 'ログインすると自分の投稿と審査状況を確認できます。')));
-    }
-    return FutureBuilder<List<Map<String, dynamic>>>(future: load(), builder: (context, snapshot) {
-      if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-      if (snapshot.hasError) return const Center(child: Text('履歴を読み込めませんでした。'));
-      final rows = snapshot.data ?? [];
-      if (rows.isEmpty) return const Center(child: Text('投稿履歴はまだありません。'));
-      return RefreshIndicator(onRefresh: () async => setState(() {}),
-        child: ListView.builder(padding: const EdgeInsets.all(18), itemCount: rows.length,
-          itemBuilder: (_, i) => ReportCard(row: rows[i], showStatus: true)));
+  Widget build(BuildContext context) => StreamBuilder<AuthState>(
+    stream: Supabase.instance.client.auth.onAuthStateChange,
+    builder: (context, authSnapshot) {
+      final user = Supabase.instance.client.auth.currentUser;
+      if (user == null) {
+        return const Center(child: Padding(padding: EdgeInsets.all(28),
+          child: Notice(title: '履歴を見るにはログインしてください', detail: 'ログインすると自分の投稿と審査状況を確認できます。')));
+      }
+      return FutureBuilder<List<Map<String, dynamic>>>(
+        key: ValueKey(user.id),
+        future: load(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+          if (snapshot.hasError) return const Center(child: Text('履歴を読み込めませんでした。'));
+          final rows = snapshot.data ?? [];
+          if (rows.isEmpty) return RefreshIndicator(
+            onRefresh: () async { if (mounted) setState(() {}); },
+            child: ListView(children: const [SizedBox(height: 180), Center(child: Text('投稿履歴はまだありません。'))]));
+          return RefreshIndicator(onRefresh: () async { if (mounted) setState(() {}); },
+            child: ListView.builder(padding: const EdgeInsets.all(18), itemCount: rows.length,
+              itemBuilder: (_, i) => ReportCard(row: rows[i], showStatus: true)));
+        });
     });
-  }
 }
 
 class AccountPage extends StatefulWidget {
