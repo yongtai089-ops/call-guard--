@@ -585,8 +585,16 @@ class _AccountPageState extends State<AccountPage> {
   void initState() {
     super.initState();
     _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((state) {
-      if (state.event == AuthChangeEvent.passwordRecovery && mounted) {
-        setState(() => _passwordRecoveryPending = true);
+      if (!mounted) return;
+      if (state.event == AuthChangeEvent.passwordRecovery ||
+          state.event == AuthChangeEvent.signedIn ||
+          state.event == AuthChangeEvent.signedOut ||
+          state.event == AuthChangeEvent.userUpdated) {
+        setState(() {
+          if (state.event == AuthChangeEvent.passwordRecovery) {
+            _passwordRecoveryPending = true;
+          }
+        });
       }
     });
   }
