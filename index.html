@@ -152,18 +152,42 @@ async function searchNumber(){
  const result=document.getElementById('searchResult');
  const normalized=normalizeNumber(raw);
  if(normalized.length<7||normalized.length>20){result.textContent='電話番号を確認してください。';return;}
- result.textContent='検索しています…';
+ result.textContent='Call Guardと公開情報を検索しています…';
  if(!db){result.textContent='データベースに接続できません。';return;}
  try {
-  const {data,error}=await db.from('published_reports').select('id,phone_number,category,description,company_name,created_at').in('phone_number',phoneSearchVariants(normalized)).order('created_at',{ascending:false}).limit(50);
-  if(error) throw error;
-  if(!data||data.length===0){
-   result.innerHTML='<div class="result"><p>検索番号：'+escapeHTML(raw)+'</p><p class="safe">承認済みの報告は見つかりませんでした。</p></div>';
-   return;
+  const internalPromise=db.from('published_reports')
+   .select('id,phone_number,category,description,company_name,created_at')
+   .in('phone_number',phoneSearchVariants(normalized))
+   .order('created_at',{ascending:false}).limit(50);
+  const externalPromise=db.from('external_phone_records')
+   .select('id,phone_number,normalized_number,category,description,company_name,source_name,source_record_url,source_published_at,last_seen_at')
+   .eq('normalized_number',normalized).eq('review_status','approved').eq('is_active',true)
+   .order('last_seen_at',{ascending:false}).limit(30)
+   .then(({data,error})=>({data:data||[],error}))
+   .catch(error=>({data:[],error}));
+  const [internal,external]=await Promise.all([internalPromise,externalPromise]);
+  if(internal.error) throw internal.error;
+  if(external.error) console.warn('External public data is not available yet',external.error);
+  const reports=internal.data||[];
+  const publicRecords=external.data||[];
+  const googleUrl='https://www.google.com/search?q='+encodeURIComponent('電話番号 '+raw+' 迷惑電話');
+  let html='<div class="result"><p>検索番号：'+escapeHTML(raw)+'</p>';
+  if(reports.length){
+   html+='<h3>Call Guard利用者の報告</h3><p class="warning">⚠ 報告情報が見つかりました</p><p>報告件数：'+reports.length+'件</p>'+
+    reports.map(x=>'<div class="result"><span class="tag">'+escapeHTML(x.category)+'</span><p>'+escapeHTML(x.company_name||'')+'</p><p>'+escapeHTML(x.description||'詳細なし')+'</p><p class="muted">'+escapeHTML(new Date(x.created_at).toLocaleString('ja-JP'))+'</p></div>').join('');
+  } else {
+   html+='<h3>Call Guard利用者の報告</h3><p class="safe">承認済みの報告は見つかりませんでした。</p>';
   }
-  result.innerHTML='<div class="result"><p>検索番号：'+escapeHTML(raw)+'</p><p class="warning">⚠ 報告情報が見つかりました</p><p>報告件数：'+data.length+'件</p>'+
-   data.map(x=>'<div class="result"><span class="tag">'+escapeHTML(x.category)+'</span><p>'+escapeHTML(x.description||'詳細なし')+'</p><p class="muted">'+escapeHTML(new Date(x.created_at).toLocaleString('ja-JP'))+'</p></div>').join('')+
-   '<p class="muted">※利用者からの報告です。内容の正確性や番号の安全性を保証するものではありません。</p></div>';
+  if(publicRecords.length){
+   html+='<h3>確認済みの外部公開情報</h3><p>情報件数：'+publicRecords.length+'件</p>'+
+    publicRecords.map(x=>'<div class="result"><span class="tag">'+escapeHTML(x.category)+'</span><p>'+escapeHTML(x.company_name||'')+'</p><p>'+escapeHTML(x.description||'詳細なし')+'</p><p class="muted">出典：'+escapeHTML(x.source_name)+' ／ 最終確認：'+escapeHTML(new Date(x.last_seen_at).toLocaleString('ja-JP'))+'</p>'+
+    (x.source_record_url?'<p><a href="'+escapeHTML(x.source_record_url)+'" target="_blank" rel="noopener noreferrer">情報源を確認</a></p>':'')+'</div>').join('');
+  } else {
+   html+='<h3>外部公開情報</h3><p class="muted">現在、確認済みの外部情報はありません。</p>';
+  }
+  html+='<p><a href="'+googleUrl+'" target="_blank" rel="noopener noreferrer">Googleでこの番号を検索 ↗</a></p>'+
+   '<p class="muted">※公開情報・利用者報告は判断材料です。番号の安全性や発信者の本人性を保証するものではありません。</p></div>';
+  result.innerHTML=html;
  } catch(e) { console.error(e); result.textContent='検索に失敗しました。時間をおいて再度お試しください。'; }
 }
 async function reportNumber(){
