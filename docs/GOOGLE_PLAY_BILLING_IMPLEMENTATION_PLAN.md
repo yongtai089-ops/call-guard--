@@ -130,9 +130,11 @@ SupabaseのSecret/Service RoleキーもFlutterアプリやGitHubのソースコ�
 
 ## 8. 現在の実装状況
 
+- 課金用の非公開DBテーブル（`private.play_subscription_entitlements` / `private.play_rtdn_events`）を既存Supabase本番プロジェクトへ作成済み
+- 両テーブルでRLS有効化済み。anon/authenticatedのSELECT権限なし、service_roleのみSELECT権限ありをSQLで検証済み
+- テーブル作成SQLの参照記録：[SUPABASE_BILLING_SCHEMA.sql](SUPABASE_BILLING_SCHEMA.sql)。CLI生成の正式migration履歴への取り込みは未実施
 - Flutterの購入UI・購入ストリーム：未実装
 - 購入検証Edge Function：未実装
 - RTDN Webhook：未実装
-- 契約DB：未作成
 - Play Console商品・Cloudサービスアカウント：未設定
 - Google Play Billingは未稼働。公開前に上記すべての実装・設定・テストが必要。
