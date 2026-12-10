@@ -28,8 +28,11 @@ FlutterベースのAndroid/iOS共通アプリ基盤です。Android版を先行�
 - 成果物：`call-guard-android-aab`（GitHub Actions artifact、14日間保存）
 - このCI成果物は動作確認用です。Play Consoleへ提出する前に、運営者が管理するアップロード鍵で署名したAABを作成・検証してください。署名鍵や秘密情報をリポジトリへ登録してはいけません。
 
-## 実機テスト手順
-詳細な公開前チェックは [RELEASE_TEST_PLAN.md](RELEASE_TEST_PLAN.md) を参照してください。
+## 実機テスト・課金設計
+- 公開前チェック：[RELEASE_TEST_PLAN.md](RELEASE_TEST_PLAN.md)
+- Google Play Billingの実装設計：[GOOGLE_PLAY_BILLING_IMPLEMENTATION_PLAN.md](../docs/GOOGLE_PLAY_BILLING_IMPLEMENTATION_PLAN.md)
+
+課金機能はサーバー検証とPlay Console設定が完了するまで未稼働として扱います。
 
 ## 公開前に必須の確認
 - 実機で着信識別ロールの許可・解除、警告通知、番号非通知、デュアルSIM、Android各バージョンを確認
