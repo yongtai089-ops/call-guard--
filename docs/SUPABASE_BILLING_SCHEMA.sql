@@ -134,3 +134,48 @@ grant execute on function public.upsert_play_subscription_entitlement(uuid, text
 grant execute on function public.get_play_subscription_entitlement(uuid) to service_role;
 grant execute on function public.claim_play_rtdn_event(text) to service_role;
 grant execute on function public.set_play_rtdn_event_result(text, text, text) to service_role;
+
+-- RTDN event claim uses three outcomes: claimed / processed / busy.
+-- A failed or stale received event can be retried; processed events are idempotently ignored.
+drop function if exists public.claim_play_rtdn_event(text);
+create function public.claim_play_rtdn_event(p_message_id text)
+returns text
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  insert into private.play_rtdn_events (message_id, status)
+  values (p_message_id, 'received')
+  on conflict (message_id) do nothing;
+  if found then return 'claimed'; end if;
+
+  update private.play_rtdn_events
+  set status = 'received', received_at = now(),
+      processed_at = null, processing_result = null
+  where message_id = p_message_id
+    and (status = 'failed' or (status = 'received' and received_at < now() - interval '5 minutes'));
+  if found then return 'claimed'; end if;
+
+  if exists (select 1 from private.play_rtdn_events where message_id = p_message_id and status = 'processed') then
+    return 'processed';
+  end if;
+  return 'busy';
+end;
+$$;
+
+create or replace function public.get_play_subscription_by_token_hash(p_purchase_token_hash text)
+returns table (user_id uuid, product_id text, subscription_state text, expiry_time timestamptz)
+language sql
+security invoker
+set search_path = ''
+as $$
+  select e.user_id, e.product_id, e.subscription_state, e.expiry_time
+  from private.play_subscription_entitlements as e
+  where e.purchase_token_hash = p_purchase_token_hash;
+$$;
+
+revoke all on function public.claim_play_rtdn_event(text) from public, anon, authenticated;
+revoke all on function public.get_play_subscription_by_token_hash(text) from public, anon, authenticated;
+grant execute on function public.claim_play_rtdn_event(text) to service_role;
+grant execute on function public.get_play_subscription_by_token_hash(text) to service_role;
