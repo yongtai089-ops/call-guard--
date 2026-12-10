@@ -20,7 +20,9 @@ class AndroidNativeInstallerTests(unittest.TestCase):
             '<?xml version="1.0" encoding="utf-8"?>\n'
             '<manifest xmlns:android="http://schemas.android.com/apk/res/android" '
             'package="jp.callguard.app">\n'
-            '    <application android:label="app">\n'\n            '        <activity android:name=".MainActivity" android:exported="true"></activity>\n'\n            '    </application>\n'
+            '    <application android:label="app">\n'
+            '        <activity android:name=".MainActivity" android:exported="true"></activity>\n'
+            '    </application>\n'
             '</manifest>\n',
             encoding="utf-8",
         )
