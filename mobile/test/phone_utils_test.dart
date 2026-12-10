@@ -14,13 +14,13 @@ void main() {
   });
 
   group('buildReportInsertPayload', () {
-    test('keeps identifying name fields null to satisfy anonymous submission policy', () {
+    test('uses the required anonymous label and omits optional identifying fields', () {
       final payload = buildReportInsertPayload(
         phoneNumber: '09012345678',
         category: '営業電話',
         description: '繰り返し営業電話があった',
       );
-      expect(payload['name'], isNull);
+      expect(payload['name'], '匿名ユーザー');
       expect(payload['phone_number'], '09012345678');
       expect(payload['category'], '営業電話');
       expect(payload['description'], '繰り返し営業電話があった');
