@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Call Guard アカウント削除</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101827;color:#fff;font-family:system-ui,sans-serif;line-height:1.65}
+header{padding:22px;background:#17243a;border-bottom:1px solid #30445d}header h1{margin:0;color:#67d5ff;font-size:23px}
+main{max-width:620px;margin:auto;padding:18px}.card{background:#202e43;border-radius:14px;padding:20px;margin:16px 0}
+h2{font-size:18px;margin:0 0 10px}p{margin:8px 0}.muted{color:#b5c4d6;font-size:13px}
+input{width:100%;padding:14px;border:0;border-radius:9px;margin:8px 0;background:#fff;color:#111;font-size:16px}
+button{border:0;border-radius:9px;padding:13px 16px;background:#168bc0;color:#fff;font-size:15px;font-weight:700;cursor:pointer;margin:6px 6px 6px 0}
+button:disabled{opacity:.5;cursor:default}.danger{background:#a83d48}.notice{padding:12px;border-radius:9px;background:#263c54;white-space:pre-wrap;margin-top:12px}
+a{color:#67d5ff}
+</style>
+</head>
+<body>
+<header><h1>Call Guard アカウント削除</h1><p class="muted">Webからアカウント削除を申請できます。</p></header>
+<main>
+<section class="card">
+<h2>削除前にご確認ください</h2>
+<p>本人確認のため、Call Guardアカウントでログインしてください。ログイン後、削除ボタンを押すとアカウント削除を実行します。</p>
+<ul>
+<li>アカウントと本人の投稿履歴が削除されます。</li>
+<li>本人が投稿した承認済み報告も公開一覧から削除されます。</li>
+<li>管理者審査の監査記録は、記録の完全性を保つため、管理者の識別情報を外した状態で保持される場合があります。</li>
+<li>Google Playの定期購入は、アカウント削除だけでは解約されません。継続課金を止める場合は、先にGoogle Playの「お支払いと定期購入」から解約してください。</li>
+</ul>
+<p class="muted">削除は取り消せません。必要な情報を確認してから実行してください。</p>
+</section>
+<section class="card">
+<h2>本人確認</h2>
+<label for="email">メールアドレス</label>
+<input id="email" type="email" autocomplete="username" placeholder="登録したメールアドレス">
+<label for="password">パスワード</label>
+<input id="password" type="password" autocomplete="current-password" placeholder="パスワード">
+<button id="login" type="button">ログインして本人確認</button>
+<button id="logout" type="button" hidden>ログアウト</button>
+<div id="state" class="notice" role="status" aria-live="polite">ログインしていません。</div>
+</section>
+<section class="card">
+<h2>アカウントを削除</h2>
+<p>ログイン中のアカウントを完全に削除します。本人確認が完了するまで削除ボタンは利用できません。</p>
+<button id="delete" class="danger" type="button" disabled>アカウントを完全に削除する</button>
+</section>
+<p class="muted">Call Guardは、削除リクエストの処理結果を画面に表示します。エラーが発生した場合は削除が完了していない可能性があります。</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4"></script>
+<script>
+const SUPABASE_URL = 'https://fqrcycsthmnwhvkmzowy.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_5OX1L-X4XG5lbzQ-_39rag_GjmrJ0Sg';
+const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const $ = (id) => document.getElementById(id);
+let currentUser = null;
+let busy = false;
+function setMessage(message) { $('state').textContent = message; }
+function setBusy(value) {
+  busy = value;
+  $('login').disabled = value;
+  $('logout').disabled = value;
+  $('delete').disabled = value || !currentUser;
+}
+function renderSession(session) {
+  currentUser = session?.user ?? null;
+  $('login').hidden = Boolean(currentUser);
+  $('logout').hidden = !currentUser;
+  $('email').disabled = Boolean(currentUser);
+  $('password').disabled = Boolean(currentUser);
+  $('delete').disabled = busy || !currentUser;
+  setMessage(currentUser ? '本人確認済み：' + (currentUser.email || 'ログイン中') : 'ログインしていません。');
+}
+$('login').addEventListener('click', async () => {
+  if (busy) return;
+  const email = $('email').value.trim();
+  const password = $('password').value;
+  if (!email || !password) { setMessage('メールアドレスとパスワードを入力してください。'); return; }
+  setBusy(true);
+  try {
+    const { data, error } = await client.auth.signInWithPassword({ email, password });
+    if (error || !data.user) throw new Error('auth_failed');
+    renderSession(data.session);
+  } catch (_) {
+    setMessage('ログインできませんでした。入力内容を確認してください。');
+  } finally { setBusy(false); }
+});
+$('logout').addEventListener('click', async () => {
+  if (busy) return;
+  setBusy(true);
+  try {
+    const { error } = await client.auth.signOut();
+    if (error) throw error;
+    renderSession(null);
+    $('password').value = '';
+  } catch (_) { setMessage('ログアウトできませんでした。'); }
+  finally { setBusy(false); }
+});
+$('delete').addEventListener('click', async () => {
+  if (busy || !currentUser) return;
+  const confirmed = window.confirm(
+    'このアカウントと関連する投稿を完全に削除します。\n\nGoogle Playの定期購入は別途解約が必要です。\n\n本当に削除しますか？'
+  );
+  if (!confirmed) return;
+  setBusy(true);
+  setMessage('削除処理を実行しています…');
+  try {
+    const { data, error } = await client.functions.invoke('delete-account', { method: 'POST' });
+    if (error || data?.success !== true) throw new Error('deletion_not_confirmed');
+    try { await client.auth.signOut({ scope: 'local' }); } catch (_) {}
+    currentUser = null;
+    $('password').value = '';
+    renderSession(null);
+    setMessage('アカウント削除が完了しました。Call Guardをご利用いただきありがとうございました。');
+  } catch (_) {
+    setMessage('削除を完了できませんでした。時間をおいて再度お試しください。');
+  } finally { setBusy(false); }
+});
+client.auth.getSession().then(({ data }) => renderSession(data.session));
+client.auth.onAuthStateChange((_event, session) => renderSession(session));
+</script>
+</body>
+</html>
