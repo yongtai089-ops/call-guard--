@@ -14,6 +14,17 @@ void main() {
       expect(normalizePhone('(03) 1234-5678'), '0312345678');
     });
 
+    test('normalizes international Japanese numbers with and without plus', () {
+      expect(normalizePhone('81 90-1234-5678'), '09012345678');
+      expect(normalizePhone('0081 (0)90-1234-5678'), '09012345678');
+      expect(normalizePhone('+81 3-1234-5678'), '0312345678');
+    });
+
+    test('does not alter ordinary domestic numbers', () {
+      expect(normalizePhone('090-1234-5678'), '09012345678');
+      expect(normalizePhone('03-1234-5678'), '0312345678');
+    });
+
     test('returns empty for non-numeric input', () {
       expect(normalizePhone('abc-+-()'), '');
     });
