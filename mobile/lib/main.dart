@@ -776,7 +776,12 @@ class ReportCard extends StatelessWidget {
 }
 
 String normalizePhone(String value) {
-  final digits = value.replaceAll(RegExp(r'[^0-9]'), '');
+  // Normalize full-width Japanese digits before stripping punctuation.
+  final asciiDigits = value.replaceAllMapped(
+    RegExp(r'[０-９]'),
+    (match) => String.fromCharCode(match.group(0)!.codeUnitAt(0) - 0xFEE0),
+  );
+  final digits = asciiDigits.replaceAll(RegExp(r'[^0-9]'), '');
   final international = value.trim().startsWith('+81') ||
       digits.startsWith('0081') ||
       (digits.startsWith('81') && digits.length >= 11);
