@@ -181,11 +181,12 @@ Deno.serve(async (req: Request) => {
   if (claim !== "claimed") return response(503, "event_already_processing");
 
   const finish = async (status: "processed" | "failed", result: string) => {
-    await admin.rpc("set_play_rtdn_event_result", {
+    const { error } = await admin.rpc("set_play_rtdn_event_result", {
       p_message_id: messageId,
       p_status: status,
       p_processing_result: result,
     });
+    if (error) throw new Error("rtdn_event_result_update_failed");
   };
 
   try {
