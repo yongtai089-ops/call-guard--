@@ -173,7 +173,8 @@ android {
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("already installed", result.stderr)
         manifest = (main / "AndroidManifest.xml").read_text(encoding="utf-8")
-        self.assertEqual(manifest.count("CallScreeningService"), 2)
+        self.assertEqual(manifest.count("android.telecom.CallScreeningService"), 1)
+        self.assertEqual(manifest.count(".CallGuardScreeningService"), 1)
 
 if __name__ == "__main__":
     unittest.main()
