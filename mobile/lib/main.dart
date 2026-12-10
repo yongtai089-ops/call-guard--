@@ -797,7 +797,10 @@ List<String> phoneSearchVariants(String normalized) {
 }
 
 bool isValidEmailAddress(String value) {
-  return RegExp(r'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+
+  return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value.trim());
+}
+
+String reportSubmissionError(String serverMessage) {
   if (serverMessage.contains('report_rate_limit_user')) {
     return '報告は1時間に5件までです。時間をおいて再度お試しください。';
   }
