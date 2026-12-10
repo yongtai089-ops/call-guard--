@@ -2,7 +2,7 @@ name: Mobile app validation
 
 concurrency:
   group: call-guard-android-build
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 on:
   workflow_dispatch:
@@ -16,7 +16,7 @@ on:
 jobs:
   android-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
