@@ -73,6 +73,13 @@ void main() {
       );
     });
 
+    test('explains user identity mismatch safely', () {
+      expect(
+        reportSubmissionError('report_user_mismatch'),
+        'ログイン状態を確認して、もう一度お試しください。',
+      );
+    });
+
     test('does not expose unknown server errors', () {
       expect(
         reportSubmissionError('internal database details'),
