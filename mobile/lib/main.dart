@@ -50,12 +50,22 @@ class MainShell extends StatefulWidget {
   @override
   State<MainShell> createState() => _MainShellState();
 }
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int index = 0;
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     refreshCallCache();
+  }
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) refreshCallCache();
   }
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -397,6 +407,7 @@ class _AdminModerationPanelState extends State<AdminModerationPanel> {
     setState(() { loading = true; error = null; });
     try {
       await Supabase.instance.client.from('reports').update({'status': status}).eq('id', id);
+      await refreshCallCache();
       await loadQueue();
     } catch (_) {
       if (mounted) setState(() { loading = false; error = '更新できませんでした。管理者権限と通信状況を確認してください。'; });
