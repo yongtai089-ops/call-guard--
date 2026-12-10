@@ -207,7 +207,8 @@ class CallGuardScreeningService : CallScreeningService() {
     }
 
     private fun normalizeJapaneseNumber(raw: String): String {
-        val digits = raw.filter(Char::isDigit)
+        // Convert Unicode decimal digits (including full-width digits) to ASCII.
+        val digits = raw.mapNotNull { it.digitToIntOrNull() }.joinToString("")
         val international = raw.trim().startsWith("+81") ||
             digits.startsWith("0081") ||
             (digits.startsWith("81") && digits.length >= 11)
