@@ -577,8 +577,8 @@ class _AccountPageState extends State<AccountPage> {
   void dispose() { email.dispose(); password.dispose(); super.dispose(); }
 
   Future<void> authenticate({required bool create}) async {
-    if (email.text.trim().isEmpty || password.text.length < 8) {
-      setState(() => message = 'メールアドレスと8文字以上のパスワードを入力してください。'); return;
+    if (!isValidEmailAddress(email.text.trim()) || password.text.length < 8) {
+      setState(() => message = '有効なメールアドレスと8文字以上のパスワードを入力してください。'); return;
     }
     setState(() { busy = true; message = null; });
     try {
@@ -599,7 +599,7 @@ class _AccountPageState extends State<AccountPage> {
   }
   Future<void> resetPassword() async {
     final address = email.text.trim();
-    if (address.isEmpty || !address.contains('@')) {
+    if (!isValidEmailAddress(address)) {
       setState(() => message = '有効なメールアドレスを入力してください。');
       return;
     }
@@ -794,6 +794,30 @@ List<String> phoneSearchVariants(String normalized) {
     ];
   }
   return [normalized];
+}
+
+bool isValidEmailAddress(String value) {
+  return RegExp(r'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+
+  if (serverMessage.contains('report_rate_limit_user')) {
+    return '報告は1時間に5件までです。時間をおいて再度お試しください。';
+  }
+  if (serverMessage.contains('report_rate_limit_anonymous_phone')) {
+    return '同じ電話番号への匿名報告は1時間に3件までです。時間をおいて再度お試しください。';
+  }
+  if (serverMessage.contains('report_user_mismatch')) {
+    return 'ログイン状態を確認して、もう一度お試しください。';
+  }
+  return '送信できませんでした。入力内容と通信状況を確認してください。';
+}
+
+String authMessage(AuthException error) {
+  final message = error.message.toLowerCase();
+  if (message.contains('invalid login credentials')) return 'メールアドレスまたはパスワードが違います。';
+  if (message.contains('already registered')) return 'このメールアドレスは既に登録されています。';
+  if (message.contains('password')) return 'パスワードの条件を確認してください。';
+  return '認証に失敗しました。入力内容を確認してください。';
+}
+).hasMatch(value.trim());
 }
 
 String reportSubmissionError(String serverMessage) {
