@@ -11,7 +11,7 @@ Future<void> refreshCallCache() async {
   try {
     final rows = await Supabase.instance.client.from('published_reports')
       .select('phone_number').order('created_at', ascending: false).limit(5000);
-    final numbers = rows.map((r) => r['phone_number'].toString()).toSet().toList();
+    final numbers = rows.map((r) => normalizePhone(r['phone_number'].toString())).where((n) => n.length >= 7 && n.length <= 20).toSet().toList();
     await callGuardChannel.invokeMethod('updateCallCache', numbers);
   } catch (_) {
     // Keep the last successfully synchronized on-device cache when offline.
@@ -110,7 +110,7 @@ class _SearchPageState extends State<SearchPage> {
     try {
       final rows = await Supabase.instance.client.from('published_reports')
         .select('id,phone_number,category,description,company_name,created_at')
-        .eq('phone_number', number).order('created_at', ascending: false).limit(50);
+        .inFilter('phone_number', phoneSearchVariants(number)).order('created_at', ascending: false).limit(50);
       if (!mounted) return;
       setState(() => results = List<Map<String, dynamic>>.from(rows));
     } catch (_) {
