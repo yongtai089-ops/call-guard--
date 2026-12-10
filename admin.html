@@ -36,12 +36,12 @@ button{border:0;border-radius:8px;padding:12px 15px;color:#fff;font-weight:bold;
 </div>
 <div class="card">
 <h2>外部公開情報源の登録</h2>
-<p class="muted">利用規約・ライセンスを確認し、機械取得と再掲載が許可されたHTTPSのJSONフィードだけを登録してください。Google検索結果ページや無断スクレイピング先は登録しないでください。</p><p class="muted">フィード形式：<code>{"records":[{"phone_number":"電話番号","category":"分類","description":"説明","company_name":"会社名","source_url":"出典URL","published_at":"公開日時"}]}</code>。キー名が異なるフィードは、登録前に形式調整が必要です。</p>
+<p class="muted">利用規約・ライセンスを確認し、機械取得と再掲載が許可されたHTTPSのJSONフィードだけを登録してください。登録直後は停止状態になり、確認後に管理者が有効化します。Google検索結果ページや無断スクレイピング先は登録しないでください。</p><p class="muted">フィード形式：<code>{"records":[{"phone_number":"電話番号","category":"分類","description":"説明","company_name":"会社名","source_url":"出典URL","published_at":"公開日時"}]}</code>。キー名が異なるフィードは、登録前に形式調整が必要です。</p>
 <input id="sourceName" placeholder="情報源の名称">
 <input id="sourceUrl" type="url" placeholder="JSONフィードURL（HTTPS）">
 <input id="licenseUrl" type="url" placeholder="利用規約・ライセンスURL（HTTPS）">
 <label class="muted"><input id="sourceTerms" type="checkbox" style="width:auto"> 取得・保存・再掲載の条件を確認済み</label>
-<label class="muted"><input id="sourceAutoPublish" type="checkbox" style="width:auto"> この情報源は自動公開を許可（十分に信頼できる場合のみ）</label>
+<label class="muted"><input id="sourceAutoPublish" type="checkbox" style="width:auto"> この情報源の再掲載許諾・品質を別途確認済み（確認できない場合はチェックしない）</label>
 <button class="primary" onclick="addSource()">情報源を登録</button>
 <div id="sourceMessage" class="notice">情報源は初期状態で自動有効化されます。利用条件を確認したものだけ登録してください。</div>
 <div id="sources"></div>
@@ -122,14 +122,14 @@ async function addSource(){
  const {error}=await client.from('external_phone_sources').insert({
   name,source_url:source.toString(),allowed_host:source.hostname.toLowerCase(),
   license_url:license.toString(),terms_reviewed_at:new Date().toISOString(),
-  enabled:true,auto_publish:$('sourceAutoPublish').checked,
+  enabled:false,auto_publish:false,
   records_path:'records',
   field_map:{phone_number:'phone_number',category:'category',description:'description',company_name:'company_name',source_url:'source_url',published_at:'published_at'}
  });
  if(error){$('sourceMessage').textContent='登録できませんでした。重複名称や管理者権限を確認してください。';return;}
  $('sourceName').value='';$('sourceUrl').value='';$('licenseUrl').value='';
  $('sourceTerms').checked=false;$('sourceAutoPublish').checked=false;
- $('sourceMessage').textContent='情報源を登録しました。次回の定期更新でJSONフィードを確認します。';
+ $('sourceMessage').textContent='情報源を停止状態で登録しました。利用許諾・データ品質を再確認してから有効化してください。自動公開は初期状態で無効です。';
  await loadSources();
 }
 async function loadSources(){
