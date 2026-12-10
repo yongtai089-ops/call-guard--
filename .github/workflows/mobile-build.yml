@@ -53,6 +53,18 @@ jobs:
       - name: Build Android App Bundle
         working-directory: mobile
         run: flutter build appbundle --release --dart-define=SUPABASE_URL=https://fqrcycsthmnwhvkmzowy.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_5OX1L-X4XG5lbzQ-_39rag_GjmrJ0Sg
+      # This APK uses the temporary Android debug certificate and is only for device QA.
+      # Never upload this QA artifact to Google Play.
+      - name: Build Android QA APK
+        working-directory: mobile
+        run: flutter build apk --release --dart-define=SUPABASE_URL=https://fqrcycsthmnwhvkmzowy.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_5OX1L-X4XG5lbzQ-_39rag_GjmrJ0Sg
+      - name: Upload Android QA APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: call-guard-android-qa-apk
+          path: mobile/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
       - name: Upload Android App Bundle
         uses: actions/upload-artifact@v4
         with:

@@ -13,7 +13,7 @@
 - Supabase状態：`ACTIVE_HEALTHY`
 - Supabaseデータベースリージョン：Singapore (`ap-southeast-1`)
 - 公開報告、本人の投稿履歴、管理者審査、レート制限、アカウント削除用Edge Functionを確認
-- Androidネイティブ着信識別インストーラー、Dart解析、Flutterテスト、課金Edge Functionの型チェック、AAB生成・成果物アップロードをCIで確認済み（2026-12-10、最新run `48513236614`、artifact `16387846922`、SHA-256 `3031473abc0de3986236d3401accb786be5c3b827fd902fef172a05bd11beed0`）。以前の成功run `48510609628` / artifact `16386131167` も確認済み。これらのAABは署名済み公開用成果物ではない
+- Androidネイティブ着信識別インストーラー、Dart解析、Flutterテスト、課金Edge Functionの型チェック、AAB生成・成果物アップロードをCIで確認済み（2026-12-10、run `48513236614`、artifact `16387846922`、AAB SHA-256 `3031473abc0de3986236d3401accb786be5c3b827fd902fef172a05bd11beed0`）。AABはAndroid Debug証明書で署名されたCI検証用であり、Google Play用アップロード鍵／Play App Signingの公開用成果物ではない。Pixel等の実機QAを進めやすくするため、次回CIから別途 `call-guard-android-qa-apk` を生成・保管する（Android Debug証明書による試験専用APK）。
 - 着信識別サービスは着信を即時許可し、番号が一致した場合に通知する設計。自動拒否・消音を行わない
 - 通話履歴・連絡先の読み取り権限は要求しない
 - 管理者監査ログの外部キーを `ON DELETE SET NULL` に変更し、管理者がアカウント削除しても監査イベントを保持し、識別子のみ匿名化するマイグレーションを適用済み
