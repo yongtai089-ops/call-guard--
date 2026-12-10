@@ -17,6 +17,7 @@
 - 着信識別サービスは着信を即時許可し、番号が一致した場合に通知する設計。自動拒否・消音を行わない
 - 通話履歴・連絡先の読み取り権限は要求しない
 - 管理者監査ログの外部キーを `ON DELETE SET NULL` に変更し、管理者がアカウント削除しても監査イベントを保持し、識別子のみ匿名化するマイグレーションを適用済み
+- Google Play購入検証Edge Function v4とRTDN Webhook v4を本番Supabaseへデプロイし、バージョン・稼働状態・JWT検証設定・ソース反映を再取得して確認済み。購入検証はJWT必須、RTDNはGoogle OIDCを関数内で検証するためJWT検証を無効に維持。
 - マイグレーションSQL：`supabase/migrations/20261210083501_preserve_admin_audit_when_reviewer_account_deleted.sql`
 
 ## Supabase運用上の注意
