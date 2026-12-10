@@ -1,0 +1,94 @@
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+INSTALLER = Path(__file__).resolve().parent / "install_android_native.py"
+
+
+class AndroidNativeInstallerTests(unittest.TestCase):
+    def run_installer(self, gradle_name, gradle_content):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name)
+        app = root / "mobile/android/app"
+        main = app / "src/main"
+        main.mkdir(parents=True)
+        (main / "AndroidManifest.xml").write_text(
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            '<manifest xmlns:android="http://schemas.android.com/apk/res/android" '
+            'package="jp.callguard.app">\n'
+            '    <application android:label="app"></application>\n'
+            '</manifest>\n',
+            encoding="utf-8",
+        )
+        (app / gradle_name).write_text(gradle_content, encoding="utf-8")
+        result = subprocess.run(
+            [sys.executable, str(INSTALLER)],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        return app, main
+
+    def assert_manifest_installed(self, main):
+        manifest = (main / "AndroidManifest.xml").read_text(encoding="utf-8")
+        self.assertIn('android:label="Call Guard"', manifest)
+        self.assertEqual(manifest.count("android.permission.POST_NOTIFICATIONS"), 1)
+        self.assertIn("CallScreeningService", manifest)
+        self.assertTrue((main / "kotlin/jp/callguard/app/MainActivity.kt").exists())
+        self.assertTrue((main / "kotlin/jp/callguard/app/CallGuardScreeningService.kt").exists())
+
+    def test_kotlin_gradle_enforces_android_10_minimum_and_api_36(self):
+        app, main = self.run_installer(
+            "build.gradle.kts",
+            """
+android {
+    namespace = "jp.callguard.app"
+    compileSdk = flutter.compileSdkVersion
+    defaultConfig {
+        applicationId = "jp.callguard.app"
+        minSdk = flutter.minSdkVersion
+        targetSdk = flutter.targetSdkVersion
+    }
+}
+""",
+        )
+        gradle = (app / "build.gradle.kts").read_text(encoding="utf-8")
+        self.assertIn("compileSdk = 36", gradle)
+        self.assertIn("minSdk = 29", gradle)
+        self.assertIn("targetSdk = 36", gradle)
+        self.assertNotIn("flutter.compileSdkVersion", gradle)
+        self.assertNotIn("flutter.targetSdkVersion", gradle)
+        self.assert_manifest_installed(main)
+
+    def test_groovy_gradle_enforces_android_10_minimum_and_api_36(self):
+        app, main = self.run_installer(
+            "build.gradle",
+            """
+android {
+    namespace 'jp.callguard.app'
+    compileSdkVersion flutter.compileSdkVersion
+    defaultConfig {
+        applicationId 'jp.callguard.app'
+        minSdkVersion flutter.minSdkVersion
+        targetSdkVersion flutter.targetSdkVersion
+    }
+}
+""",
+        )
+        gradle = (app / "build.gradle").read_text(encoding="utf-8")
+        self.assertIn("compileSdkVersion 36", gradle)
+        self.assertIn("minSdkVersion 29", gradle)
+        self.assertIn("targetSdkVersion 36", gradle)
+        self.assertNotIn("flutter.compileSdkVersion", gradle)
+        self.assertNotIn("flutter.targetSdkVersion", gradle)
+        self.assert_manifest_installed(main)
+
+
+if __name__ == "__main__":
+    unittest.main()
