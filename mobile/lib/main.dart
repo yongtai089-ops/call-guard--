@@ -875,9 +875,9 @@ Map<String, dynamic> buildReportInsertPayload({
   required String description,
   String? userId,
 }) => {
-  // The reports INSERT policy intentionally requires identifying name fields
-  // to remain NULL; the UI's anonymous label must never be stored as a name.
-  'name': null,
+  // The reports INSERT policy requires a non-empty generic display label,
+  // while company_name and reporter_name must remain NULL.
+  'name': '匿名ユーザー',
   'phone_number': phoneNumber,
   'category': category,
   'description': description.isEmpty ? null : description,
