@@ -194,7 +194,7 @@ class _SubscriptionPanelState extends State<SubscriptionPanel> {
       await _loadSubscriptionStatus();
       if (mounted) {
         setState(() => _message = data['active'] == true
-            ? '定期購入を確認しました。Call Guardの有料プランをご利用いただけます。'
+            ? '定期購入を確認しました。契約状態を同期しました。'
             : '購入情報は確認できましたが、現在有効な契約はありません。');
       }
     } catch (_) {
@@ -247,18 +247,18 @@ class _SubscriptionPanelState extends State<SubscriptionPanel> {
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Call Guard プレミアム', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+          const Text('Call Guard 定期購入', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)), 
           const SizedBox(height: 8),
           if (_active) ...[
             const Row(children: [
               Icon(Icons.verified, color: Color(0xFF67D5FF)),
               SizedBox(width: 8),
-              Text('有料プラン利用中', style: TextStyle(fontWeight: FontWeight.bold)),
+              Text('定期購入は有効です', style: TextStyle(fontWeight: FontWeight.bold)), 
             ]),
             if (expiry != null) Text('有効期限：${expiry.toLocal().toString().substring(0, 16)}'),
             if (_autoRenewEnabled == false) const Text('自動更新は停止されています。有効期限までは利用できます。'),
           ] else ...[
-            const Text('無料体験対象者は30日間無料、その後は月額680円の自動更新プランです。'),
+            const Text('無料体験の対象者は30日間無料、その後はGoogle Playに表示される月額料金で自動更新されます。'),
             if (offer != null)
               Text(
                 offer.hasThirtyDayTrial
