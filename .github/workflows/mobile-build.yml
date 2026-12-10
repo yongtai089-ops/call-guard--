@@ -1,5 +1,9 @@
 name: Mobile app validation
 
+concurrency:
+  group: call-guard-android-build
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   push:
@@ -17,6 +21,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          cache: true
       - name: Generate Android platform project
         run: flutter create --project-name app --org jp.callguard --platforms android --no-pub "$RUNNER_TEMP/call_guard_platform"
       - name: Attach generated Android project
