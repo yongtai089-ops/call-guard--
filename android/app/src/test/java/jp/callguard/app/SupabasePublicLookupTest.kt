@@ -28,4 +28,14 @@ class SupabasePublicLookupTest {
     fun preservesDomesticLandlinePrefix() {
         assertEquals("0312345678", SupabasePublicLookup.normalize("03-1234-5678"))
     }
+
+    @Test
+    fun normalizesFullWidthJapaneseDigits() {
+        assertEquals("09012345678", SupabasePublicLookup.normalize("０９０－１２３４－５６７８"))
+    }
+
+    @Test
+    fun normalizesFullWidthDigitsWithCountryCode() {
+        assertEquals("09012345678", SupabasePublicLookup.normalize("＋８１ ９０－１２３４－５６７８"))
+    }
 }
