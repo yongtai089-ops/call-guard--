@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'subscription_panel.dart';
 
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL', defaultValue: 'https://fqrcycsthmnwhvkmzowy.supabase.co');
 const supabaseKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY', defaultValue: 'sb_publishable_5OX1L-X4XG5lbzQ-_39rag_GjmrJ0Sg');
@@ -683,6 +684,7 @@ class _AccountPageState extends State<AccountPage> {
     final user = Supabase.instance.client.auth.currentUser;
     return ListView(padding: const EdgeInsets.all(18), children: [
       const CallProtectionPanel(),
+      if (user != null) SubscriptionPanel(userId: user.id),
       if (user != null) const AdminModerationPanel(),
       Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('アカウント', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
