@@ -88,6 +88,8 @@ Flutter公式 `in_app_purchase 3.3.1` とAndroid実装 `in_app_purchase_android 
 
 アプリはこれらのテーブルを直接読み書きしない。Edge Function経由で必要最小限の契約状態のみを取得する。
 
+アカウント削除時の参照整合性：`private.play_subscription_entitlements.user_id` は `auth.users` の削除に連動して `ON DELETE CASCADE` で削除される。管理者監査ログは `admin_user_id` を `ON DELETE SET NULL` とし、管理者が退会しても監査イベントを匿名化して保持する。適用済みマイグレーションは `20261210083501_preserve_admin_audit_when_reviewer_account_deleted`。
+
 ## 5. 必要な外部設定
 
 ### Google Play Console / Cloud
