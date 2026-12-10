@@ -27,13 +27,17 @@ function encodeJson(value: unknown): string {
   return base64Url(new TextEncoder().encode(JSON.stringify(value)));
 }
 
-function pemToBytes(pem: string): Uint8Array {
+function pemToArrayBuffer(pem: string): ArrayBuffer {
   const body = pem
     .replace(/-----BEGIN PRIVATE KEY-----/g, "")
     .replace(/-----END PRIVATE KEY-----/g, "")
     .replace(/\s/g, "");
   const binary = atob(body);
-  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index++) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return bytes.buffer;
 }
 
 function toHex(bytes: Uint8Array): string {
@@ -60,7 +64,7 @@ async function getGoogleAccessToken(account: ServiceAccount): Promise<string> {
   ].join(".");
   const key = await crypto.subtle.importKey(
     "pkcs8",
-    pemToBytes(account.private_key),
+    pemToArrayBuffer(account.private_key),
     { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
     false,
     ["sign"],
