@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -5,6 +7,8 @@ import 'subscription_panel.dart';
 
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL', defaultValue: 'https://fqrcycsthmnwhvkmzowy.supabase.co');
 const supabaseKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY', defaultValue: 'sb_publishable_5OX1L-X4XG5lbzQ-_39rag_GjmrJ0Sg');
+
+const authRedirectUrl = 'jp.callguard.app://auth-callback';
 
 const callGuardChannel = MethodChannel('jp.callguard/native');
 
@@ -572,10 +576,80 @@ class AccountPage extends StatefulWidget {
 class _AccountPageState extends State<AccountPage> {
   final email = TextEditingController();
   final password = TextEditingController();
+  StreamSubscription<AuthState>? _authSubscription;
   String? message;
   bool busy = false;
+  bool _passwordRecoveryPending = false;
+
   @override
-  void dispose() { email.dispose(); password.dispose(); super.dispose(); }
+  void initState() {
+    super.initState();
+    _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((state) {
+      if (state.event == AuthChangeEvent.passwordRecovery && mounted) {
+        setState(() => _passwordRecoveryPending = true);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _authSubscription?.cancel();
+    email.dispose();
+    password.dispose();
+    super.dispose();
+  }
+
+  Future<void> changeRecoveredPassword() async {
+    if (busy || !_passwordRecoveryPending) return;
+    final nextPassword = TextEditingController();
+    final confirmation = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('新しいパスワードを設定'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: nextPassword, obscureText: true,
+            decoration: const InputDecoration(labelText: '新しいパスワード（8文字以上）')),
+          const SizedBox(height: 10),
+          TextField(controller: confirmation, obscureText: true,
+            decoration: const InputDecoration(labelText: '新しいパスワード（確認）')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('後で')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('変更する')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) {
+      nextPassword.dispose();
+      confirmation.dispose();
+      return;
+    }
+    if (nextPassword.text.length < 8 || nextPassword.text != confirmation.text) {
+      setState(() => message = '8文字以上の同じパスワードを2回入力してください。');
+      nextPassword.dispose();
+      confirmation.dispose();
+      return;
+    }
+    setState(() { busy = true; message = null; });
+    try {
+      await Supabase.instance.client.auth.updateUser(UserAttributes(password: nextPassword.text));
+      if (mounted) {
+        setState(() {
+          _passwordRecoveryPending = false;
+          message = 'パスワードを変更しました。新しいパスワードでログインできます。';
+        });
+      }
+    } on AuthException catch (e) {
+      if (mounted) setState(() => message = authMessage(e));
+    } catch (_) {
+      if (mounted) setState(() => message = 'パスワードを変更できませんでした。通信状況を確認してください。');
+    } finally {
+      nextPassword.dispose();
+      confirmation.dispose();
+      if (mounted) setState(() => busy = false);
+    }
+  }
 
   Future<void> authenticate({required bool create}) async {
     if (!isValidEmailAddress(email.text.trim()) || password.text.length < 8) {
@@ -585,7 +659,7 @@ class _AccountPageState extends State<AccountPage> {
     try {
       final auth = Supabase.instance.client.auth;
       if (create) {
-        final response = await auth.signUp(email: email.text.trim(), password: password.text);
+        final response = await auth.signUp(email: email.text.trim(), password: password.text, emailRedirectTo: authRedirectUrl);
         if (mounted) setState(() => message = response.session == null
           ? '確認メールを送信しました。メール内のリンクから登録を完了してください。' : 'アカウントを作成しました。');
       } else {
@@ -607,7 +681,7 @@ class _AccountPageState extends State<AccountPage> {
     if (busy) return;
     setState(() { busy = true; message = null; });
     try {
-      await Supabase.instance.client.auth.resetPasswordForEmail(address);
+      await Supabase.instance.client.auth.resetPasswordForEmail(address, redirectTo: authRedirectUrl);
       if (mounted) {
         setState(() => message = '再設定メールを送信しました。メールをご確認ください。');
       }
@@ -692,6 +766,15 @@ class _AccountPageState extends State<AccountPage> {
         if (user != null) ...[
           const Icon(Icons.account_circle_outlined, size: 48),
           Text(user.email ?? 'ログイン中'),
+          if (_passwordRecoveryPending) ...[
+            const SizedBox(height: 8),
+            const Notice(title: 'パスワード再設定リンクを確認しました', detail: '新しいパスワードを設定してください。'),
+            OutlinedButton.icon(
+              onPressed: busy ? null : changeRecoveredPassword,
+              icon: const Icon(Icons.lock_reset),
+              label: const Text('新しいパスワードを設定'),
+            ),
+          ],
           const SizedBox(height: 12),
           FilledButton.tonal(onPressed: busy ? null : logout, child: const Text('ログアウト')),
           const SizedBox(height: 8),
