@@ -156,10 +156,17 @@ Deno.serve(async (req: Request) => {
 
   let body: Record<string, unknown>;
   try {
-    if (Number(req.headers.get("content-length") || "0") > 12000) {
+    // Enforce the limit on the actual body bytes; Content-Length may be absent
+    // or untrusted when requests pass through intermediaries.
+    const rawBody = await req.text();
+    if (new TextEncoder().encode(rawBody).byteLength > 12000) {
       return reply(413, { error: "request_too_large" });
     }
-    body = await req.json();
+    const parsed: unknown = JSON.parse(rawBody);
+    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return reply(400, { error: "invalid_json" });
+    }
+    body = parsed as Record<string, unknown>;
   } catch {
     return reply(400, { error: "invalid_json" });
   }

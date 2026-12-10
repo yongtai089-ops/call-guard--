@@ -54,6 +54,29 @@ void main() {
       );
     });
 
+    test('rejects a trial when the first phase is not free or the recurring phase is zero', () {
+      expect(
+        isSupportedThirtyDayTrialPricing(
+          phaseCount: 2,
+          firstPriceAmountMicros: 1000000,
+          firstBillingPeriod: 'P30D',
+          recurringPriceAmountMicros: 680000000,
+          recurringBillingPeriod: 'P1M',
+        ),
+        isFalse,
+      );
+      expect(
+        isSupportedThirtyDayTrialPricing(
+          phaseCount: 2,
+          firstPriceAmountMicros: 0,
+          firstBillingPeriod: 'P30D',
+          recurringPriceAmountMicros: 0,
+          recurringBillingPeriod: 'P1M',
+        ),
+        isFalse,
+      );
+    });
+
     test('accepts only a single-phase paid monthly base plan', () {
       expect(
         isSupportedRegularMonthlyPricing(
