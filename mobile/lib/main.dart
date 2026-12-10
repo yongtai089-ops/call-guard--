@@ -241,6 +241,92 @@ class _HistoryPageState extends State<HistoryPage> {
     });
 }
 
+class CallProtectionPanel extends StatefulWidget {
+  const CallProtectionPanel({super.key});
+  @override
+  State<CallProtectionPanel> createState() => _CallProtectionPanelState();
+}
+class _CallProtectionPanelState extends State<CallProtectionPanel> {
+  bool supported = false;
+  bool enabled = false;
+  bool busy = true;
+  String status = '端末の対応状況を確認しています。';
+
+  @override
+  void initState() {
+    super.initState();
+    checkStatus();
+  }
+
+  Future<void> checkStatus() async {
+    try {
+      final ok = await callGuardChannel.invokeMethod<bool>('isCallScreeningSupported') ?? false;
+      final held = ok ? (await callGuardChannel.invokeMethod<bool>('hasCallScreeningRole') ?? false) : false;
+      if (!mounted) return;
+      setState(() {
+        supported = ok;
+        enabled = held;
+        busy = false;
+        status = !ok ? 'この端末では着信識別機能を利用できません。' :
+          held ? '着信識別は有効です。承認済み報告データを使って警告します。' :
+          '着信識別を使うには、Androidの確認画面でCall Guardを選択してください。';
+      });
+    } catch (_) {
+      if (mounted) setState(() { busy = false; status = '着信識別の状態を確認できませんでした。'; });
+    }
+  }
+
+  Future<void> enable() async {
+    setState(() => busy = true);
+    try {
+      await callGuardChannel.invokeMethod('requestCallScreeningRole');
+      await callGuardChannel.invokeMethod('requestNotificationPermission');
+      await refreshCallCache();
+    } catch (_) {
+      // The user may cancel the Android system confirmation dialog.
+    }
+    await checkStatus();
+  }
+
+  Future<void> sync() async {
+    setState(() => busy = true);
+    await refreshCallCache();
+    await checkStatus();
+  }
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(padding: const EdgeInsets.all(18), child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Row(children: [
+          Icon(Icons.phone_callback, color: Color(0xFF67D5FF)),
+          SizedBox(width: 9),
+          Text('着信時の迷惑電話識別', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        ]),
+        const SizedBox(height: 8),
+        Text(status, style: const TextStyle(color: Colors.white70)),
+        const SizedBox(height: 12),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          FilledButton.icon(
+            onPressed: busy || !supported || enabled ? null : enable,
+            icon: const Icon(Icons.shield_outlined),
+            label: Text(enabled ? '有効化済み' : '着信識別を有効にする'),
+          ),
+          OutlinedButton.icon(
+            onPressed: busy ? null : sync,
+            icon: const Icon(Icons.sync),
+            label: const Text('識別データを更新'),
+          ),
+        ]),
+        if (busy) const Padding(padding: EdgeInsets.only(top: 10), child: LinearProgressIndicator()),
+        const SizedBox(height: 6),
+        const Text('着信を自動拒否・消音にはしません。一致した番号のときだけ警告通知を表示します。',
+          style: TextStyle(fontSize: 12, color: Colors.white60)),
+      ],
+    )),
+  );
+}
+
 class AccountPage extends StatefulWidget {
   const AccountPage({super.key});
   @override
