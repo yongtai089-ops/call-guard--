@@ -18,6 +18,8 @@ FlutterベースのAndroid/iOS共通アプリ基盤です。Android版を先行�
 - アカウント完全削除（認証済みJWTを検証するEdge Function経由。本人の投稿・管理者権限・Authユーザーをサーバー側で削除）
 - 電話番号入力の正規化と文字数チェック
 - Supabase側の投稿レート制限（ログインユーザーは1時間5件、匿名は同一電話番号につき1時間3件。認証IDの偽装とクライアント時刻の偽装を防止）
+- Google Play定期購入UI（商品・オファー取得、30日無料トライアルの表示、月額価格表示、購入・復元ストリーム）
+- 購入トークンのサーバー検証、契約状態取得、Google Pub/Sub RTDNのEdge Functionを実装・デプロイ済み。購入確定まで有料権限は付与しない
 
 ## CIビルド確認（2026-12-10）
 - GitHub Actions run `48481931361`（commit `d70eb876`）：Flutter解析・自動テスト・Android App Bundle生成・成果物アップロードの全工程が成功
@@ -28,6 +30,12 @@ FlutterベースのAndroid/iOS共通アプリ基盤です。Android版を先行�
 - 成果物：`call-guard-android-aab`（GitHub Actions artifact、14日間保存）
 - このCI成果物は動作確認用です。Play Consoleへ提出する前に、運営者が管理するアップロード鍵で署名したAABを作成・検証してください。署名鍵や秘密情報をリポジトリへ登録してはいけません。
 
+## 課金実装状況
+- Flutter購入画面・購入更新ストリーム・復元処理を追加。商品IDは `call_guard_premium_monthly`（Play Consoleで同じIDを作成する必要あり）
+- Supabase Edge Function `verify-play-purchase` / `get-subscription-status` をJWT必須でデプロイ済み
+- Supabase Edge Function `google-play-rtdn` をGoogle OIDC認証付きでデプロイ済み。重複イベントの冪等処理、失敗イベントの再試行、返金・取り消し通知による権限失効を実装
+- 購入検証・契約状態取得・RTDNのSecrets、Google Play商品、Google Cloud Pub/Subは未設定。課金は未稼働で、実購入テスト未実施
+
 ## 実機テスト・課金設計
 - 公開前チェック：[RELEASE_TEST_PLAN.md](RELEASE_TEST_PLAN.md)
 - Google Play Billingの実装設計：[GOOGLE_PLAY_BILLING_IMPLEMENTATION_PLAN.md](../docs/GOOGLE_PLAY_BILLING_IMPLEMENTATION_PLAN.md)
@@ -37,12 +45,13 @@ FlutterベースのAndroid/iOS共通アプリ基盤です。Android版を先行�
 ## 公開前に必須の確認
 - 実機で着信識別ロールの許可・解除、警告通知、番号非通知、デュアルSIM、Android各バージョンを確認
 - Play App Signing／アップロード鍵を設定し、署名済みAABを検証
-- Google Play Billingの購読商品（月額680円・30日無料体験）とサーバー側購入検証を実装
+- Google Play Consoleに購読商品 `call_guard_premium_monthly`、月額680円の基本プラン、30日無料体験オファーを設定し、Playテスターで購入・復元・更新・解約・返金を検証
 - 利用規約、プライバシーポリシー、運営者情報、問い合わせ先、投稿の訂正・削除窓口を整備
 - アカウント削除、投稿削除申請、迷惑投稿対策、バックアップ・復旧手順を検証
 
-## 未実装
-- Google Play Billingによる30日無料体験・月額680円の自動更新購読（無料期間終了後の課金額・自動更新・解約方法の事前表示、サーバー購入検証、解約・返金・期限切れ同期が必要）
+## 未完了・公開前の必須作業
+- Play Console商品とGoogle Cloudサービスアカウント・Pub/Sub・Supabase Secretsの設定。購入検証とRTDNはコード実装済みだが、本番設定と実購入テストは未完了
+- 有料会員に提供する機能範囲・無料利用範囲の最終決定。現状は購入画面を用意した段階で、アプリの主要機能に対する有料アクセス制御はまだ有効化していない
 - 匿名投稿の複数電話番号・自動化対策（CAPTCHA等）は未実装。現在の電話番号単位制限だけでは回避余地がある
 - 投稿レート制限トリガーの実リクエストE2E試験（DBトリガー作成・存在確認済みだが、専用テストアカウントでの上限到達試験は未実施）
 - アカウント削除の実機E2E検証（通常ユーザー・管理者・削除失敗時の挙動、Authセッション消去を確認）
@@ -51,7 +60,7 @@ FlutterベースのAndroid/iOS共通アプリ基盤です。Android版を先行�
 - 通知権限拒否時・番号非通知時・デュアルSIM等の端末別挙動確認
 
 ## セットアップ
-Flutter stableとDart 3.9以上を使用してください。
+Flutter stable（Dart 3.12以上）を使用してください。Google Play Billing依存パッケージ `in_app_purchase_android 0.5.5` のSDK要件に合わせています。
 mobileディレクトリでFlutterプロジェクトのAndroid/iOSプラットフォーム雛形を生成し、既存のlib/main.dartとpubspec.yamlを上書きしないようにしてください。
 AndroidのGoogle Play向けビルドではtargetSdk 36以上が必要です。
 
