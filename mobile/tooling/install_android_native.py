@@ -1,5 +1,4 @@
 from pathlib import Path
-import xml.etree.ElementTree as ET
 
 root = Path("mobile/android/app/src/main")
 manifest_path = root / "AndroidManifest.xml"
@@ -21,9 +20,6 @@ service_block = """
             <intent-filter>
                 <action android:name="android.telecom.CallScreeningService" />
             </intent-filter>
-            <meta-data
-                android:name="android.telecom.SERVICE_META_DATA"
-                android:resource="@xml/call_screening_service" />
         </service>
 """
 manifest = manifest.replace("</application>", service_block + "    </application>", 1)
@@ -34,14 +30,10 @@ kotlin_dir.mkdir(parents=True, exist_ok=True)
 (kotlin_dir / "MainActivity.kt").write_text(r'''package jp.callguard.app
 
 import android.Manifest
-import android.app.Activity
 import android.app.role.RoleManager
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import android.telephony.TelephonyManager
-import androidx.core.app.ActivityCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -87,8 +79,8 @@ class MainActivity : FlutterActivity() {
                     "requestNotificationPermission" -> {
                         if (Build.VERSION.SDK_INT >= 33 &&
                             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                            ActivityCompat.requestPermissions(
-                                this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), notificationRequestCode
+                            requestPermissions(
+                                arrayOf(Manifest.permission.POST_NOTIFICATIONS), notificationRequestCode
                             )
                         }
                         result.success(true)
@@ -125,11 +117,11 @@ class CallGuardScreeningService : CallScreeningService() {
         val normalized = number.filter(Char::isDigit)
         val knownNumbers = getSharedPreferences("call_guard", Context.MODE_PRIVATE)
             .getStringSet("reported_numbers", emptySet()) ?: emptySet()
+        // Respond immediately so the normal incoming-call flow is never delayed.
+        respondToCall(details, CallResponse.Builder().setDisallowCall(false).build())
         if (normalized.length in 7..20 && normalized in knownNumbers) {
             showWarning(number)
         }
-        // Never block, reject, or silence a call automatically.
-        respondToCall(details, CallResponse.Builder().setDisallowCall(false).build())
     }
 
     private fun showWarning(number: String) {
@@ -159,10 +151,4 @@ class CallGuardScreeningService : CallScreeningService() {
 }
 ''', encoding="utf-8")
 
-xml_dir = root / "res/xml"
-xml_dir.mkdir(parents=True, exist_ok=True)
-(xml_dir / "call_screening_service.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
-<call-screening-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:phoneNumber="true" />
-''', encoding="utf-8")
 print("Installed Android CallScreeningService, role bridge, and notification permission.")
