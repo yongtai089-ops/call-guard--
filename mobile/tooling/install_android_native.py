@@ -114,7 +114,7 @@ import android.telecom.CallScreeningService
 class CallGuardScreeningService : CallScreeningService() {
     override fun onScreenCall(details: Call.Details) {
         val number = details.handle?.schemeSpecificPart.orEmpty()
-        val normalized = number.filter(Char::isDigit)
+        val normalized = normalizeJapaneseNumber(number)
         val knownNumbers = getSharedPreferences("call_guard", Context.MODE_PRIVATE)
             .getStringSet("reported_numbers", emptySet()) ?: emptySet()
         // Respond immediately so the normal incoming-call flow is never delayed.
@@ -122,6 +122,17 @@ class CallGuardScreeningService : CallScreeningService() {
         if (normalized.length in 7..20 && normalized in knownNumbers) {
             showWarning(number)
         }
+    }
+
+    private fun normalizeJapaneseNumber(raw: String): String {
+        val digits = raw.filter(Char::isDigit)
+        val international = raw.trim().startsWith("+81") ||
+            digits.startsWith("0081") ||
+            (digits.startsWith("81") && digits.length >= 11)
+        if (!international) return digits
+        var national = if (digits.startsWith("0081")) digits.drop(4) else digits.drop(2)
+        if (national.startsWith("0")) national = national.drop(1)
+        return "0$national"
     }
 
     private fun showWarning(number: String) {
