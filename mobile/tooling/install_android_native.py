@@ -95,6 +95,7 @@ kotlin_dir.mkdir(parents=True, exist_ok=True)
 import android.Manifest
 import android.app.role.RoleManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import io.flutter.embedding.android.FlutterActivity
@@ -105,7 +106,25 @@ class MainActivity : FlutterActivity() {
     private val channelName = "jp.callguard/native"
     private val roleRequestCode = 7401
     private val notificationRequestCode = 7402
+    private var callScreeningRoleResult: MethodChannel.Result? = null
     private var notificationPermissionResult: MethodChannel.Result? = null
+
+    @Deprecated("Deprecated in Android API; retained for the role request result callback.")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == roleRequestCode) {
+            val pending = callScreeningRoleResult
+            callScreeningRoleResult = null
+            val isHeld = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val manager = getSystemService(RoleManager::class.java)
+                manager != null && manager.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING) &&
+                    manager.isRoleHeld(RoleManager.ROLE_CALL_SCREENING)
+            } else {
+                false
+            }
+            pending?.success(isHeld)
+        }
+    }
 
     override fun onRequestPermissionsResult(
         requestCode: Int,
@@ -152,12 +171,19 @@ class MainActivity : FlutterActivity() {
                                 result.success(false)
                             } else if (manager.isRoleHeld(RoleManager.ROLE_CALL_SCREENING)) {
                                 result.success(true)
+                            } else if (callScreeningRoleResult != null) {
+                                result.error("ROLE_REQUEST_IN_PROGRESS", "A call screening role request is already active.", null)
                             } else {
-                                startActivityForResult(
-                                    manager.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING),
-                                    roleRequestCode
-                                )
-                                result.success(true)
+                                callScreeningRoleResult = result
+                                try {
+                                    startActivityForResult(
+                                        manager.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING),
+                                        roleRequestCode
+                                    )
+                                } catch (exception: Exception) {
+                                    callScreeningRoleResult = null
+                                    result.error("ROLE_REQUEST_FAILED", exception.message, null)
+                                }
                             }
                         }
                     }

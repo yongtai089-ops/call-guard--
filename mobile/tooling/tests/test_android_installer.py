@@ -115,6 +115,11 @@ android {
         self.assertIn("details.callDirection != Call.Details.DIRECTION_INCOMING) return", service)
         allow_call = "respondToCall(details, CallResponse.Builder().setDisallowCall(false).build())"
         self.assertIn(allow_call, service)
+        activity = (main / "kotlin/jp/callguard/app/MainActivity.kt").read_text(encoding="utf-8")
+        self.assertIn("override fun onActivityResult", activity)
+        self.assertIn("pending?.success(isHeld)", activity)
+        self.assertIn("ROLE_REQUEST_IN_PROGRESS", activity)
+        self.assertNotIn("result.success(true)", activity[activity.index('"requestCallScreeningRole"'):activity.index('"hasNotificationPermission"')])
         self.assertLess(service.index(allow_call), service.index("getSharedPreferences"))
         self.assertNotIn("setDisallowCall(true)", service)
         self.assertIn("Notification.VISIBILITY_PRIVATE", service)
