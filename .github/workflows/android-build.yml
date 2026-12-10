@@ -38,7 +38,7 @@ jobs:
           gradle-version: "8.11.1"
       - name: Build debug APK and release bundle (unsigned validation)
         working-directory: android
-        run: gradle assembleDebug bundleRelease
+        run: gradle testDebugUnitTest assembleDebug bundleRelease
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
