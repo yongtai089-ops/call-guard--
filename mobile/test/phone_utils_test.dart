@@ -1,8 +1,18 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:call_guard/main.dart';
+import 'package:call_guard/subscription_panel.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
+  group('obfuscatedAccountIdForUser', () {
+    test('uses a stable SHA-256 identifier without exposing the account id', () {
+      expect(
+        obfuscatedAccountIdForUser('00000000-0000-0000-0000-000000000000'),
+        '12b9377cbe7e5c94e8a70d9d23929523d14afa954793130f8a3959c7b849aca8',
+      );
+    });
+  });
+
   group('normalizePhone', () {
     test('removes spaces, hyphens and plus signs', () {
       expect(normalizePhone('+81 90-1234-5678'), '09012345678');
