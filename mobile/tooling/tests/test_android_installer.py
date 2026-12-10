@@ -20,7 +20,7 @@ class AndroidNativeInstallerTests(unittest.TestCase):
             '<?xml version="1.0" encoding="utf-8"?>\n'
             '<manifest xmlns:android="http://schemas.android.com/apk/res/android" '
             'package="jp.callguard.app">\n'
-            '    <application android:label="app"></application>\n'
+            '    <application android:label="app">\n'\n            '        <activity android:name=".MainActivity" android:exported="true"></activity>\n'\n            '    </application>\n'
             '</manifest>\n',
             encoding="utf-8",
         )
@@ -40,6 +40,10 @@ class AndroidNativeInstallerTests(unittest.TestCase):
         self.assertIn('android:label="Call Guard"', manifest)
         self.assertEqual(manifest.count("android.permission.POST_NOTIFICATIONS"), 1)
         self.assertIn("CallScreeningService", manifest)
+        self.assertIn('android:scheme="jp.callguard.app"', manifest)
+        self.assertIn('android:host="auth-callback"', manifest)
+        self.assertIn("android.intent.action.VIEW", manifest)
+        self.assertIn("android.intent.category.BROWSABLE", manifest)
         self.assertTrue((main / "kotlin/jp/callguard/app/MainActivity.kt").exists())
         self.assertTrue((main / "kotlin/jp/callguard/app/CallGuardScreeningService.kt").exists())
 
