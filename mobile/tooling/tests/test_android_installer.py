@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 
-INSTALLER = Path(__file__).resolve().parent / "install_android_native.py"
+INSTALLER = Path(__file__).resolve().parents[1] / "install_android_native.py"
 
 
 class AndroidNativeInstallerTests(unittest.TestCase):
