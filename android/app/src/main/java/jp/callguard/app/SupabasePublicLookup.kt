@@ -60,7 +60,13 @@ object SupabasePublicLookup {
     }
 
     internal fun normalize(value: String): String {
-        val digits = value.filter { it.isDigit() }
+        val digits = value.mapNotNull { ch ->
+            when {
+                ch in '０'..'９' -> ('0'.code + ch.code - '０'.code).toChar()
+                ch in '0'..'9' -> ch
+                else -> null
+            }
+        }.joinToString("")
         val national = when {
             value.trim().startsWith("+81") -> digits.drop(2)
             digits.startsWith("0081") -> digits.drop(4)
