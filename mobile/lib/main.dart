@@ -9,12 +9,28 @@ const callGuardChannel = MethodChannel('jp.callguard/native');
 
 Future<void> refreshCallCache() async {
   try {
-    final rows = await Supabase.instance.client.from('published_reports')
-      .select('phone_number').order('created_at', ascending: false).limit(5000);
-    final numbers = rows.map((r) => normalizePhone(r['phone_number'].toString())).where((n) => n.length >= 7 && n.length <= 20).toSet().toList();
-    await callGuardChannel.invokeMethod('updateCallCache', numbers);
+    // Fetch in small pages because Supabase projects commonly enforce a
+    // server-side row cap lower than the total local cache limit.
+    const pageSize = 500;
+    const maxRows = 5000;
+    final numbers = <String>{};
+    for (var offset = 0; offset < maxRows; offset += pageSize) {
+      final rows = await Supabase.instance.client.from('published_reports')
+        .select('phone_number')
+        .order('created_at', ascending: false)
+        .range(offset, offset + pageSize - 1);
+      for (final row in rows) {
+        final number = normalizePhone(row['phone_number'].toString());
+        if (number.length >= 7 && number.length <= 20) {
+          numbers.add(number);
+        }
+      }
+      if (rows.length < pageSize || numbers.length >= maxRows) break;
+    }
+    await callGuardChannel.invokeMethod('updateCallCache', numbers.toList());
   } catch (_) {
-    // Keep the last successfully synchronized on-device cache when offline.
+    // Keep the last successfully synchronized on-device cache when offline
+    // or when a page fails; never replace a good cache with partial results.
   }
 }
 
