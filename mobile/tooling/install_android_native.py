@@ -73,6 +73,19 @@ service_block = """
         </service>
 """
 manifest = manifest.replace("</application>", service_block + "    </application>", 1)
+deep_link_filter = """
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="jp.callguard.app" android:host="auth-callback" />
+            </intent-filter>
+"""
+if "<activity" not in manifest or "</activity>" not in manifest:
+    raise SystemExit("MainActivity element was not found; cannot install the authentication deep link.")
+if 'android:scheme="jp.callguard.app"' in manifest:
+    raise SystemExit("Authentication deep link is already installed; refusing duplicate injection.")
+manifest = manifest.replace("</activity>", deep_link_filter + "        </activity>", 1)
 manifest_path.write_text(manifest, encoding="utf-8")
 
 kotlin_dir = root / "kotlin/jp/callguard/app"
