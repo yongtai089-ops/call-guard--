@@ -8,6 +8,7 @@ import android.os.Build
 import android.telecom.Call
 import android.telecom.CallScreeningService
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -38,9 +39,7 @@ class CallGuardScreeningService : CallScreeningService() {
         respondToCall(callDetails, response)
 
         // Do not transmit a caller number when the user has disabled the only alert channel.
-        if (Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
-        ) return
+        if (!notificationsAvailable()) return
 
         val number = callDetails.handle?.schemeSpecificPart ?: return
         executor.execute {
@@ -60,11 +59,19 @@ class CallGuardScreeningService : CallScreeningService() {
         }
     }
 
+    private fun notificationsAvailable(): Boolean {
+        if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) return false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = getSystemService(NotificationManager::class.java).getNotificationChannel(CHANNEL_ID)
+            if (channel == null || channel.importance == NotificationManager.IMPORTANCE_NONE) return false
+        }
+        return Build.VERSION.SDK_INT < 33 ||
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    }
+
     private fun showMatchNotification(number: String, match: CallerMatch) {
         val manager = getSystemService(NotificationManager::class.java)
-        if (Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
-        ) return
+        if (!notificationsAvailable()) return
 
         val notificationId = notificationIds.incrementAndGet()
         val suffix = number.filter { it.isDigit() }.takeLast(4)
