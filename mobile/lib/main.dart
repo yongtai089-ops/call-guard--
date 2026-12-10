@@ -198,11 +198,14 @@ class _ReportPageState extends State<ReportPage> {
     setState(() { sending = true; message = null; });
     try {
       final user = Supabase.instance.client.auth.currentUser;
-      await Supabase.instance.client.from('reports').insert({
-        'name': '匿名ユーザー', 'phone_number': number, 'category': category,
-        'description': description.isEmpty ? null : description,
-        'status': 'pending', 'user_id': user?.id,
-      });
+      await Supabase.instance.client.from('reports').insert(
+        buildReportInsertPayload(
+          phoneNumber: number,
+          category: category,
+          description: description,
+          userId: user?.id,
+        ),
+      );
       if (!mounted) return;
       setState(() { success = true; message = '報告を受け付けました。審査・承認後に検索結果へ表示されます。'; phone.clear(); details.clear(); });
     } on PostgrestException catch (e) {
@@ -865,6 +868,22 @@ class ReportCard extends StatelessWidget {
       ])));
   }
 }
+
+Map<String, dynamic> buildReportInsertPayload({
+  required String phoneNumber,
+  required String category,
+  required String description,
+  String? userId,
+}) => {
+  // The reports INSERT policy intentionally requires identifying name fields
+  // to remain NULL; the UI's anonymous label must never be stored as a name.
+  'name': null,
+  'phone_number': phoneNumber,
+  'category': category,
+  'description': description.isEmpty ? null : description,
+  'status': 'pending',
+  'user_id': userId,
+};
 
 String normalizePhone(String value) {
   // Normalize full-width Japanese digits before stripping punctuation.
