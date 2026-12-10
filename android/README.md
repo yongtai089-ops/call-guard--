@@ -3,11 +3,13 @@
 ## Implemented
 - Kotlin Android app shell with WebView connection to the existing Call Guard site.
 - Android `CallScreeningService` and onboarding to request the system call-screening role.
-- Public Supabase lookup against `published_reports` and approved/active `external_phone_records`.
+- Public Supabase lookup against `published_reports` (using an invoker-security RPC that normalizes domestic and international Japanese number formats) and approved/active `external_phone_records`.
 - A notification is shown when an approved report matches an incoming number.
 - The service responds to Android immediately and **never rejects or blocks calls** in this build.
 - Notification permission is requested on Android 13 and newer.
-- CI builds a debug APK and validates the release AAB variant.
+- CI runs phone-number normalization unit tests, builds a debug APK and validates the release AAB variant.
+- WebView navigation is restricted to the Call Guard Pages host; external links open outside the app, mixed content and WebView debugging are disabled.
+- Launcher icon resources are included.
 
 ## Build
 Open this `android/` directory in Android Studio with JDK 17, Gradle 8.11.1, Android Gradle Plugin 8.9.1 and Android SDK 36, then allow Gradle sync. GitHub Actions also builds the APK automatically.
@@ -23,7 +25,7 @@ Open this `android/` directory in Android Studio with JDK 17, Gradle 8.11.1, And
 - Review Play Console Data safety, permissions, call-screening policy declarations, account deletion, target API 36 and testing requirements.
 - Test on real Android devices, including Android 13+ notification permission, role approval, dual SIM, hidden caller ID, no network, timeout and battery/background behavior.
 - Review false-positive and stale-report handling. The current app only alerts; it does not block calls.
-- Test the actual public Supabase API from a device with approved test data. The current database has no external data sources configured, and the public report projection was empty at last inspection.
+- Test the actual public Supabase API from a device with approved test data. The database currently has no external data sources configured and the public report projection has no approved rows; one existing report is rejected.
 
 ## Privacy and safety notes
 - Caller numbers are sent to the Call Guard Supabase project for a lookup only after the user enables Android call screening.
