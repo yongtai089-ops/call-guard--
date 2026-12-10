@@ -786,7 +786,7 @@ class _AccountPageState extends State<AccountPage> {
   @override
   Widget build(BuildContext context) {
     final user = Supabase.instance.client.auth.currentUser;
-    return ListView(padding: const EdgeInsets.all(18), children: [
+    return ListView(physics: const ClampingScrollPhysics(), padding: const EdgeInsets.all(18), children: [
       const CallProtectionPanel(),
       if (user != null) SubscriptionPanel(userId: user.id),
       if (user != null) const AdminModerationPanel(),
