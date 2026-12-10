@@ -112,7 +112,20 @@ function getReports(){
  catch(e){ return []; }
 }
 function saveReports(items){ localStorage.setItem('cgReports',JSON.stringify(items)); }
-function normalizeNumber(number){ return String(number||'').replace(/[^0-9]/g,''); }
+function normalizeNumber(number){
+ const raw=String(number||'').trim();
+ const digits=raw.replace(/[^0-9]/g,'');
+ const international=raw.startsWith('+81')||digits.startsWith('0081')||(digits.startsWith('81')&&digits.length>=11);
+ if(!international)return digits;
+ let national=digits.startsWith('0081')?digits.slice(4):digits.slice(2);
+ if(national.startsWith('0'))national=national.slice(1);
+ return '0'+national;
+}
+function phoneSearchVariants(number){
+ return number.startsWith('0')&&number.length>=7
+  ?[number,'81'+number.slice(1),'81'+number,'0081'+number.slice(1),'0081'+number]
+  :[number];
+}
 function escapeHTML(value){
  return String(value||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
@@ -141,7 +154,7 @@ async function searchNumber(){
  result.textContent='検索しています…';
  if(!db){result.textContent='データベースに接続できません。';return;}
  try {
-  const {data,error}=await db.from('published_reports').select('id,phone_number,category,description,company_name,created_at').eq('phone_number',normalized).order('created_at',{ascending:false}).limit(50);
+  const {data,error}=await db.from('published_reports').select('id,phone_number,category,description,company_name,created_at').in('phone_number',phoneSearchVariants(normalized)).order('created_at',{ascending:false}).limit(50);
   if(error) throw error;
   if(!data||data.length===0){
    result.innerHTML='<div class="result"><p>検索番号：'+escapeHTML(raw)+'</p><p class="safe">承認済みの報告は見つかりませんでした。</p></div>';
