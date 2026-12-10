@@ -3,6 +3,11 @@ import re
 
 root = Path("mobile/android/app/src/main")
 manifest_path = root / "AndroidManifest.xml"
+if not manifest_path.exists():
+    raise SystemExit("AndroidManifest.xml was not found; cannot install native call screening.")
+manifest = manifest_path.read_text(encoding="utf-8")
+if "CallScreeningService" in manifest:
+    raise SystemExit("Call screening service is already installed; refusing duplicate injection.")
 
 # The native implementation uses Android 10 (API 29) CallScreeningService
 # role APIs and Call.Details.callDirection. Do not ship it with a lower minSdk.
@@ -48,9 +53,6 @@ for pattern, replacement in sdk_patterns:
     if not count:
         raise SystemExit(f"Could not enforce required Google Play SDK setting: {pattern}")
 gradle_path.write_text(gradle, encoding="utf-8")
-manifest = manifest_path.read_text(encoding="utf-8")
-if "CallScreeningService" in manifest:
-    raise SystemExit("Call screening service is already installed; refusing duplicate injection.")
 
 permission_block = """    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 """
