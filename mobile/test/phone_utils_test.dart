@@ -13,6 +13,36 @@ void main() {
     });
   });
 
+  group('buildReportInsertPayload', () {
+    test('keeps identifying name fields null to satisfy anonymous submission policy', () {
+      final payload = buildReportInsertPayload(
+        phoneNumber: '09012345678',
+        category: '営業電話',
+        description: '繰り返し営業電話があった',
+      );
+      expect(payload['name'], isNull);
+      expect(payload['phone_number'], '09012345678');
+      expect(payload['category'], '営業電話');
+      expect(payload['description'], '繰り返し営業電話があった');
+      expect(payload['status'], 'pending');
+      expect(payload['user_id'], isNull);
+      expect(payload.containsKey('company_name'), isFalse);
+      expect(payload.containsKey('reporter_name'), isFalse);
+    });
+
+    test('associates authenticated reports with the signed-in user', () {
+      final payload = buildReportInsertPayload(
+        phoneNumber: '09012345678',
+        category: '営業電話',
+        description: '',
+        userId: 'user-123',
+      );
+      expect(payload['name'], isNull);
+      expect(payload['description'], isNull);
+      expect(payload['user_id'], 'user-123');
+    });
+  });
+
   group('normalizePhone', () {
     test('removes spaces, hyphens and plus signs', () {
       expect(normalizePhone('+81 90-1234-5678'), '09012345678');
