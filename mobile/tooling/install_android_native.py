@@ -32,16 +32,16 @@ else:
 if gradle_path.name.endswith(".kts"):
     sdk_patterns = [
         (r"compileSdk\s*=\s*flutter\.compileSdkVersion", "compileSdk = 36"),
-        (r"compileSdk\s*=\s*\\d+", "compileSdk = 36"),
+        (r"compileSdk\s*=\s*\d+", "compileSdk = 36"),
         (r"targetSdk\s*=\s*flutter\.targetSdkVersion", "targetSdk = 36"),
-        (r"targetSdk\s*=\s*\\d+", "targetSdk = 36"),
+        (r"targetSdk\s*=\s*\d+", "targetSdk = 36"),
     ]
 else:
     sdk_patterns = [
         (r"compileSdkVersion\s+flutter\.compileSdkVersion", "compileSdkVersion 36"),
-        (r"compileSdkVersion\s+\\d+", "compileSdkVersion 36"),
+        (r"compileSdkVersion\s+\d+", "compileSdkVersion 36"),
         (r"targetSdkVersion\s+flutter\.targetSdkVersion", "targetSdkVersion 36"),
-        (r"targetSdkVersion\s+\\d+", "targetSdkVersion 36"),
+        (r"targetSdkVersion\s+\d+", "targetSdkVersion 36"),
     ]
 for pattern, replacement in sdk_patterns:
     gradle, count = re.subn(pattern, replacement, gradle, count=1)
