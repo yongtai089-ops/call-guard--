@@ -28,6 +28,25 @@ for pattern, replacement in patterns:
         break
 else:
     raise SystemExit("Could not identify the app minSdk setting; refusing an unverified Android build.")
+# New Google Play apps must target Android 16 / API 36 or newer.
+if gradle_path.name.endswith(".kts"):
+    sdk_patterns = [
+        (r"compileSdk\\s*=\\s*flutter\\.compileSdkVersion", "compileSdk = 36"),
+        (r"compileSdk\\s*=\\s*\\d+", "compileSdk = 36"),
+        (r"targetSdk\\s*=\\s*flutter\\.targetSdkVersion", "targetSdk = 36"),
+        (r"targetSdk\\s*=\\s*\\d+", "targetSdk = 36"),
+    ]
+else:
+    sdk_patterns = [
+        (r"compileSdkVersion\\s+flutter\\.compileSdkVersion", "compileSdkVersion 36"),
+        (r"compileSdkVersion\\s+\\d+", "compileSdkVersion 36"),
+        (r"targetSdkVersion\\s+flutter\\.targetSdkVersion", "targetSdkVersion 36"),
+        (r"targetSdkVersion\\s+\\d+", "targetSdkVersion 36"),
+    ]
+for pattern, replacement in sdk_patterns:
+    gradle, count = re.subn(pattern, replacement, gradle, count=1)
+    if not count:
+        raise SystemExit(f"Could not enforce required Google Play SDK setting: {pattern}")
 gradle_path.write_text(gradle, encoding="utf-8")
 manifest = manifest_path.read_text(encoding="utf-8")
 if "CallScreeningService" in manifest:
