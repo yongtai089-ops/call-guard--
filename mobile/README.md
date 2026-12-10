@@ -60,7 +60,7 @@ FlutterベースのAndroid/iOS共通アプリ基盤です。Android版を先行�
 - 通知権限拒否時・番号非通知時・デュアルSIM等の端末別挙動確認
 
 ## セットアップ
-Flutter stable（Dart 3.13以上。`material_ui 1.13.0` の最低要件に合わせています）を使用してください。Google Play Billing依存パッケージ `in_app_purchase_android 0.5.5` のSDK要件に合わせています。
+Flutter stable（Dart 3.13以上。`material_ui 1.13.0` の最低要件に合わせています）。Google Play新規アプリ要件に合わせ、compileSdk / targetSdk はAPI 36、minSdkは29に設定を使用してください。Google Play Billing依存パッケージ `in_app_purchase_android 0.5.5` のSDK要件に合わせています。
 mobileディレクトリでFlutterプロジェクトのAndroid/iOSプラットフォーム雛形を生成し、既存のlib/main.dartとpubspec.yamlを上書きしないようにしてください。
 AndroidのGoogle Play向けビルドではtargetSdk 36以上が必要です。
 
