@@ -118,6 +118,7 @@ class _SearchPageState extends State<SearchPage> {
   void dispose() { phone.dispose(); super.dispose(); }
 
   Future<void> search() async {
+    if (loading) return;
     final number = normalizePhone(phone.text);
     if (number.length < 7 || number.length > 20) {
       setState(() => error = '電話番号を確認してください。'); return;
@@ -180,6 +181,7 @@ class _ReportPageState extends State<ReportPage> {
   void dispose() { phone.dispose(); details.dispose(); super.dispose(); }
 
   Future<void> submit() async {
+    if (sending) return;
     final number = normalizePhone(phone.text);
     final description = details.text.trim();
     if (number.length < 7 || number.length > 20) {
