@@ -11,6 +11,7 @@ on:
       - mobile/flutter-foundation
     paths:
       - 'mobile/**'
+      - 'supabase/functions/**'
       - '.github/workflows/mobile-build.yml'
 
 jobs:
@@ -38,6 +39,12 @@ jobs:
       - name: Run Flutter tests
         working-directory: mobile
         run: flutter test
+      - name: Set up Deno for Edge Function type checks
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check billing Edge Functions
+        run: deno check supabase/functions/verify-play-purchase/index.ts supabase/functions/get-subscription-status/index.ts supabase/functions/google-play-rtdn/index.ts
       - name: Build Android App Bundle
         working-directory: mobile
         run: flutter build appbundle --release --dart-define=SUPABASE_URL=https://fqrcycsthmnwhvkmzowy.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_5OX1L-X4XG5lbzQ-_39rag_GjmrJ0Sg
