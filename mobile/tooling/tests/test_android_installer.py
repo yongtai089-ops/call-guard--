@@ -119,7 +119,8 @@ android {
         self.assertIn("override fun onActivityResult", activity)
         self.assertIn("pending?.success(isHeld)", activity)
         self.assertIn("ROLE_REQUEST_IN_PROGRESS", activity)
-        self.assertNotIn("result.success(true)", activity[activity.index('"requestCallScreeningRole"'):activity.index('"hasNotificationPermission"')])
+        role_launch = activity[activity.index("callScreeningRoleResult = result"):activity.index('"hasNotificationPermission"')]
+        self.assertNotIn("result.success(true)", role_launch)
         self.assertLess(service.index(allow_call), service.index("getSharedPreferences"))
         self.assertNotIn("setDisallowCall(true)", service)
         self.assertIn("Notification.VISIBILITY_PRIVATE", service)
