@@ -88,6 +88,21 @@ void main() {
     });
   });
 
+  group('isValidEmailAddress', () {
+    test('accepts a normal email address', () {
+      expect(isValidEmailAddress('person@example.com'), isTrue);
+      expect(isValidEmailAddress('  person.name+tag@example.co.jp  '), isTrue);
+    });
+
+    test('rejects empty, incomplete and whitespace-containing addresses', () {
+      expect(isValidEmailAddress(''), isFalse);
+      expect(isValidEmailAddress('person'), isFalse);
+      expect(isValidEmailAddress('person@'), isFalse);
+      expect(isValidEmailAddress('person@example'), isFalse);
+      expect(isValidEmailAddress('person @example.com'), isFalse);
+    });
+  });
+
   group('authMessage', () {
     test('provides a safe Japanese message for invalid credentials', () {
       expect(
