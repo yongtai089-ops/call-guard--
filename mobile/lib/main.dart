@@ -468,7 +468,20 @@ class _AdminModerationPanelState extends State<AdminModerationPanel> {
   Future<void> review(int id, String status) async {
     setState(() { loading = true; error = null; });
     try {
-      await Supabase.instance.client.from('reports').update({'status': status}).eq('id', id).eq('status', 'pending');
+      final updated = await Supabase.instance.client.from('reports')
+        .update({'status': status})
+        .eq('id', id)
+        .eq('status', 'pending')
+        .select('id');
+      if (updated.isEmpty) {
+        if (mounted) {
+          setState(() {
+            loading = false;
+            error = 'この投稿は既に審査済みか、更新権限がありません。一覧を更新してください。';
+          });
+        }
+        return;
+      }
       await refreshCallCache();
       await loadQueue();
     } catch (_) {
