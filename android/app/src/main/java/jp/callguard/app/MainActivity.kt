@@ -4,6 +4,9 @@ import android.app.Activity
 import android.app.role.RoleManager
 import android.content.Intent
 import android.os.Bundle
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -17,6 +20,9 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
+        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(20, 16, 20, 0)
@@ -76,5 +82,5 @@ class MainActivity : Activity() {
         else super.onBackPressed()
     }
 
-    companion object { private const val REQUEST_SCREENING = 4201 }
+    companion object { private const val REQUEST_SCREENING = 4201; private const val REQUEST_NOTIFICATIONS = 4202 }
 }
