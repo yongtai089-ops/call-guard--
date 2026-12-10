@@ -186,6 +186,35 @@ Deno.serve(async (req: Request) => {
       return response(204);
     }
 
+    const voided = event.voidedPurchaseNotification;
+    if (voided) {
+      const voidedToken = typeof voided.purchaseToken === "string" ? voided.purchaseToken : "";
+      if (!voidedToken || voidedToken.length > 4096) {
+        await finish("failed", "invalid_voided_purchase_notification");
+        return response(204);
+      }
+      const voidedHash = await sha256(voidedToken);
+      const { data: voidedOwners, error: voidedOwnerError } = await admin.rpc("get_play_subscription_by_token_hash", {
+        p_purchase_token_hash: voidedHash,
+      });
+      if (voidedOwnerError) throw new Error("voided_subscription_owner_lookup_failed");
+      const voidedOwner = Array.isArray(voidedOwners) ? voidedOwners[0] : null;
+      if (!voidedOwner?.user_id || voidedOwner.product_id !== expectedProductId) {
+        throw new Error("voided_subscription_owner_not_yet_registered");
+      }
+      const { error: revokeError } = await admin.rpc("upsert_play_subscription_entitlement", {
+        p_user_id: voidedOwner.user_id,
+        p_product_id: expectedProductId,
+        p_purchase_token_hash: voidedHash,
+        p_subscription_state: "REVOKED",
+        p_expiry_time: new Date().toISOString(),
+        p_auto_renew_enabled: false,
+      });
+      if (revokeError) throw new Error("voided_subscription_revoke_failed");
+      await finish("processed", "voided_purchase_revoked");
+      return response(204);
+    }
+
     const notification = event.subscriptionNotification;
     if (!notification) {
       await finish("processed", "unsupported_notification_type");
