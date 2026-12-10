@@ -447,7 +447,7 @@ class _CallProtectionPanelState extends State<CallProtectionPanel> with WidgetsB
         ]),
         if (busy) const Padding(padding: EdgeInsets.only(top: 10), child: LinearProgressIndicator()),
         const SizedBox(height: 6),
-        const Text('着信を自動拒否・消音にはしません。一致した番号のときだけ警告通知を表示します。',
+        const Text('着信を自動拒否・消音せず、一致した番号の着信時だけ警告します。連絡先に登録済みの番号は識別されない場合があります。',
           style: TextStyle(fontSize: 12, color: Colors.white60)),
       ],
     )),
