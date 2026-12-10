@@ -596,11 +596,25 @@ class _AccountPageState extends State<AccountPage> {
     } finally { if (mounted) setState(() => busy = false); }
   }
   Future<void> resetPassword() async {
-    if (email.text.trim().isEmpty) { setState(() => message = 'メールアドレスを入力してください。'); return; }
+    final address = email.text.trim();
+    if (address.isEmpty || !address.contains('@')) {
+      setState(() => message = '有効なメールアドレスを入力してください。');
+      return;
+    }
+    if (busy) return;
+    setState(() { busy = true; message = null; });
     try {
-      await Supabase.instance.client.auth.resetPasswordForEmail(email.text.trim());
-      if (mounted) setState(() => message = '再設定メールを送信しました。メールをご確認ください。');
-    } catch (_) { if (mounted) setState(() => message = '再設定メールを送信できませんでした。'); }
+      await Supabase.instance.client.auth.resetPasswordForEmail(address);
+      if (mounted) {
+        setState(() => message = '再設定メールを送信しました。メールをご確認ください。');
+      }
+    } on AuthException catch (e) {
+      if (mounted) setState(() => message = authMessage(e));
+    } catch (_) {
+      if (mounted) setState(() => message = '再設定メールを送信できませんでした。通信状況を確認してください。');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
   }
   // Destructive account removal is performed only by the JWT-verified server function.
   Future<void> deleteAccount() async {
@@ -692,7 +706,7 @@ class _AccountPageState extends State<AccountPage> {
           Wrap(spacing: 8, children: [
             FilledButton(onPressed: busy ? null : () => authenticate(create: false), child: const Text('ログイン')),
             OutlinedButton(onPressed: busy ? null : () => authenticate(create: true), child: const Text('新規登録')),
-            TextButton(onPressed: resetPassword, child: const Text('パスワード再設定')),
+            TextButton(onPressed: busy ? null : resetPassword, child: const Text('パスワード再設定')),
           ]),
         ],
         if (busy) const LinearProgressIndicator(),
