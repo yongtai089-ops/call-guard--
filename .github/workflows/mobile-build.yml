@@ -30,6 +30,8 @@ jobs:
         run: cp -R "$RUNNER_TEMP/call_guard_platform/android" mobile/android
       - name: Install native caller identification
         run: python3 mobile/tooling/install_android_native.py
+      - name: Test Android native installer
+        run: python3 -m unittest discover -s mobile/tooling/tests -v
       - name: Resolve packages
         working-directory: mobile
         run: flutter pub get
