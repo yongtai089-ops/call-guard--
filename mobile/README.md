@@ -13,6 +13,7 @@ FlutterベースのAndroid/iOS共通アプリ基盤です。Android版を先行�
 - 迷惑電話報告の送信（reports、pendingで保存）
 - ログインユーザー自身の投稿履歴
 - 自分の投稿の削除（確認ダイアログ付き。承認済み投稿は公開検索データからも同期削除）
+- アカウント完全削除（認証済みJWTを検証するEdge Function経由。本人の投稿・管理者権限・Authユーザーをサーバー側で削除）
 - 電話番号入力の正規化と文字数チェック
 
 ## CIビルド確認（2026-12-10）
@@ -32,7 +33,7 @@ FlutterベースのAndroid/iOS共通アプリ基盤です。Android版を先行�
 ## 未実装
 - Google Play Billingによる30日無料体験・月額680円の購読
 - サーバー側投稿レート制限・不正対策
-- アカウント削除（本人確認・関連データ処理を含む専用フロー）
+- アカウント削除の実機E2E検証（通常ユーザー・管理者・削除失敗時の挙動、Authセッション消去を確認）
 - 利用規約・プライバシーポリシー・削除申請窓口
 - Android実機テスト、リリース署名、Play Console申請
 - 通知権限拒否時・番号非通知時・デュアルSIM等の端末別挙動確認
@@ -44,3 +45,12 @@ AndroidのGoogle Play向けビルドではtargetSdk 36以上が必要です。
 
 ## バックエンド
 既存のSupabaseプロジェクトを利用します。フロントエンドにはPublishable Keyのみを使用し、Secret/Service Role Keyは絶対に含めないでください。
+
+
+## アカウント削除のバックエンド
+- Supabase Edge Function: `delete-account`（有効、JWT検証必須）
+- 関数はリクエスト本文のユーザーIDを信用せず、AuthorizationのJWTをAuth APIで検証して対象ユーザーを決定します。
+- サーバー側の `SUPABASE_SERVICE_ROLE_KEY` のみを使用し、Flutterアプリには特権キーを含めません。
+- 本人の `reports` と `admin_users` を削除した後、Authユーザーを削除します。既存トリガーにより承認済み投稿は `published_reports` からも削除されます。
+- Storageオブジェクトは現時点で0件を確認済みです。
+- 削除処理の本番E2E確認は、実ユーザーを消さない専用テストアカウントで実施してください。
