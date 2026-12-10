@@ -120,6 +120,26 @@ android {
         self.assertIn('android:name=".CallGuardScreeningService"', manifest)
         self.assertIn('android:name="android.telecom.CallScreeningService"', manifest)
 
+    def test_screening_service_normalizes_unicode_decimal_digits(self):
+        app, main = self.run_installer(
+            "build.gradle.kts",
+            """
+android {
+    namespace = "jp.callguard.app"
+    compileSdk = flutter.compileSdkVersion
+    defaultConfig {
+        applicationId = "jp.callguard.app"
+        minSdk = flutter.minSdkVersion
+        targetSdk = flutter.targetSdkVersion
+    }
+}
+""",
+        )
+        service = (main / "kotlin/jp/callguard/app/CallGuardScreeningService.kt").read_text(encoding="utf-8")
+        self.assertIn("it.digitToIntOrNull()", service)
+        self.assertIn('joinToString("")', service)
+        self.assertNotIn("filter(Char::isDigit)", service)
+
     def test_installer_fails_closed_when_min_sdk_cannot_be_verified(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
