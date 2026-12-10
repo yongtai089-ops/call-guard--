@@ -572,6 +572,8 @@ class _AccountPageState extends State<AccountPage> {
       if (response.status != 200 || data is! Map || data['success'] != true) {
         throw Exception('Account deletion was not confirmed by the server.');
       }
+      // Remove any deleted, user-owned approved numbers from this device's local cache.
+      await refreshCallCache();
       try {
         await Supabase.instance.client.auth.signOut(scope: SignOutScope.local);
       } catch (_) {
