@@ -4,6 +4,10 @@ FlutterベースのAndroid/iOS共通アプリ基盤です。Android版を先行�
 
 ## 現在の実装
 - Supabase初期化（Publishable Keyのみ）
+- Android CallScreeningServiceによる報告番号の着信識別（Android 10以降、ユーザーによるロール許可が必要）
+- 報告番号一致時の通知警告（自動拒否・消音は行わない）
+- 承認済み番号の端末内キャッシュと手動更新
+- 管理者アカウント限定の投稿審査・承認・却下
 - メールアドレス登録・ログイン・ログアウト・パスワード再設定
 - 承認済み電話番号の検索（published_reports）
 - 迷惑電話報告の送信（reports、pendingで保存）
@@ -11,12 +15,11 @@ FlutterベースのAndroid/iOS共通アプリ基盤です。Android版を先行�
 - 電話番号入力の正規化と文字数チェック
 
 ## 未実装
-- Android着信スクリーニング（CallScreeningService、ユーザー同意・ロール付与）
-- 着信画面への警告表示・ブロック制御
 - Google Play Billingによる30日無料体験・月額680円の購読
 - サーバー側投稿レート制限・不正対策
 - 利用規約・プライバシーポリシー・削除申請窓口
 - Android実機テスト、リリース署名、Play Console申請
+- 通知権限拒否時・番号非通知時・デュアルSIM等の端末別挙動確認
 
 ## セットアップ
 Flutter stableとDart 3.9以上を使用してください。
