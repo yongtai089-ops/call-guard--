@@ -8,13 +8,13 @@
 - 商品種別：自動更新の定期購入
 - 日本向け価格目標：30日間無料トライアル終了後、月額680円
 - 無料期間：Play Consoleの定期購入オファーで30日間に設定する。端末時計やアプリ内タイマーでは無料期間を管理しない
-- 商品ID：Play Consoleで作成時に確定する。候補は `call_guard_premium_monthly`。作成前にアプリへ固定値として組み込まない
+- 商品ID：アプリ側の仮採用IDは `call_guard_premium_monthly`。Play Consoleでも同一IDの商品を作成する。
 - 表示価格：Play Billingから取得したローカライズ済み価格を表示し、アプリ内で価格を推測・計算しない
 - 無料トライアル対象外の利用者には、試用が適用されないことと初回請求額・請求時期を明示する
 
 ## 2. アプリ側
 
-Flutter公式 `in_app_purchase` パッケージを候補とする。2026-12-10時点の公開版は3.3.1だが、同版はDart 3.10以上を要求するため、現在のCIが使用するFlutter/Dartバージョンと整合を確認してから依存関係を固定する。
+Flutter公式 `in_app_purchase 3.3.1` とAndroid実装 `in_app_purchase_android 0.5.5` を採用。Android実装0.5.5はDart 3.12 / Flutter 3.44以上を要求するため、CIはFlutter stableを使用し、pubspecのSDK制約をDart 3.10以上としている。
 
 アプリ側の責務：
 1. ログイン済みユーザーにのみ購入・復元UIを提供する。
@@ -61,7 +61,8 @@ Flutter公式 `in_app_purchase` パッケージを候補とする。2026-12-10�
 - 検証なしの公開Webhookとして実装しない。
 - Pub/SubのmessageIdを一意キーとして重複イベントを無害化する。
 - 通知内の購入トークンを使ってGoogle Play Developer APIから最新状態を再取得し、通知本文だけを根拠に権限を変更しない。
-- 更新、解約、猶予期間、アカウント保留、一時停止、期限切れ、返金・取り消しを反映する。
+- 更新、解約、猶予期間、アカウント保留、一時停止、期限切れをGoogle Play API再照会で反映する。
+- `voidedPurchaseNotification` は認証済み通知を根拠に該当トークンの契約権限をREVOKEDへ変更する。
 - 受信イベントは再試行される前提で冪等に処理する。
 
 ## 4. データモデル案（private schema）
@@ -140,8 +141,9 @@ SupabaseのSecret/Service RoleキーもFlutterアプリやGitHubのソースコ�
 - 課金用の非公開DBテーブル（`private.play_subscription_entitlements` / `private.play_rtdn_events`）を既存Supabase本番プロジェクトへ作成済み
 - 両テーブルでRLS有効化済み。anon/authenticatedのSELECT権限なし、service_roleのみSELECT権限ありをSQLで検証済み
 - テーブル作成SQLの参照記録：[SUPABASE_BILLING_SCHEMA.sql](SUPABASE_BILLING_SCHEMA.sql)。CLI生成の正式migration履歴への取り込みは未実施
-- Flutterの購入UI・購入ストリーム：未実装
-- 購入検証Edge Function：未実装
-- RTDN Webhook：未実装
+- Flutterの購入UI・購入ストリーム：実装済み（Play Consoleの商品登録・実購入試験は未完了）
+- 購入検証Edge Function：実装・デプロイ済み（GoogleサービスアカウントSecrets未設定のためfail closed）
+- 契約状態取得Edge Function：実装・デプロイ済み
+- RTDN Webhook：実装・デプロイ済み（Google OIDC検証、重複排除、再試行、voided purchase失効処理。Pub/Sub接続は未設定）
 - Play Console商品・Cloudサービスアカウント：未設定
-- Google Play Billingは未稼働。公開前に上記すべての実装・設定・テストが必要。
+- Google Play Billingは未稼働。購入UIは表示されるが、Play Console商品・Secretsがないため購入操作は実質利用不可。公開前に外部設定、会員特典の定義、アクセス制御、テストが必要。
