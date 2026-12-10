@@ -41,9 +41,8 @@ button{border:0;border-radius:8px;padding:12px 15px;color:#fff;font-weight:bold;
 <input id="sourceUrl" type="url" placeholder="JSONフィードURL（HTTPS）">
 <input id="licenseUrl" type="url" placeholder="利用規約・ライセンスURL（HTTPS）">
 <label class="muted"><input id="sourceTerms" type="checkbox" style="width:auto"> 取得・保存・再掲載の条件を確認済み</label>
-<label class="muted"><input id="sourceAutoPublish" type="checkbox" style="width:auto"> この情報源の再掲載許諾・品質を別途確認済み（確認できない場合はチェックしない）</label>
 <button class="primary" onclick="addSource()">情報源を登録</button>
-<div id="sourceMessage" class="notice">情報源は初期状態で自動有効化されます。利用条件を確認したものだけ登録してください。</div>
+<div id="sourceMessage" class="notice">情報源は停止状態で登録され、自動公開も行いません。利用許諾と品質を確認後、管理者が有効化してください。</div>
 <div id="sources"></div>
 </div>
 <div class="card">
@@ -128,7 +127,7 @@ async function addSource(){
  });
  if(error){$('sourceMessage').textContent='登録できませんでした。重複名称や管理者権限を確認してください。';return;}
  $('sourceName').value='';$('sourceUrl').value='';$('licenseUrl').value='';
- $('sourceTerms').checked=false;$('sourceAutoPublish').checked=false;
+ $('sourceTerms').checked=false;
  $('sourceMessage').textContent='情報源を停止状態で登録しました。利用許諾・データ品質を再確認してから有効化してください。自動公開は初期状態で無効です。';
  await loadSources();
 }
