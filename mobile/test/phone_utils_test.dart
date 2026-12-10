@@ -4,6 +4,76 @@ import 'package:call_guard/subscription_panel.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
+  group('subscription pricing validation', () {
+    test('accepts exactly 30 free days followed by monthly recurring price', () {
+      expect(
+        isSupportedThirtyDayTrialPricing(
+          phaseCount: 2,
+          firstPriceAmountMicros: 0,
+          firstBillingPeriod: 'P30D',
+          recurringPriceAmountMicros: 680000000,
+          recurringBillingPeriod: 'P1M',
+        ),
+        isTrue,
+      );
+    });
+
+    test('rejects trial offers with extra pricing phases', () {
+      expect(
+        isSupportedThirtyDayTrialPricing(
+          phaseCount: 3,
+          firstPriceAmountMicros: 0,
+          firstBillingPeriod: 'P30D',
+          recurringPriceAmountMicros: 680000000,
+          recurringBillingPeriod: 'P1M',
+        ),
+        isFalse,
+      );
+    });
+
+    test('rejects a trial with an incorrect free period or recurring period', () {
+      expect(
+        isSupportedThirtyDayTrialPricing(
+          phaseCount: 2,
+          firstPriceAmountMicros: 0,
+          firstBillingPeriod: 'P7D',
+          recurringPriceAmountMicros: 680000000,
+          recurringBillingPeriod: 'P1M',
+        ),
+        isFalse,
+      );
+      expect(
+        isSupportedThirtyDayTrialPricing(
+          phaseCount: 2,
+          firstPriceAmountMicros: 0,
+          firstBillingPeriod: 'P30D',
+          recurringPriceAmountMicros: 680000000,
+          recurringBillingPeriod: 'P3M',
+        ),
+        isFalse,
+      );
+    });
+
+    test('accepts only a single-phase paid monthly base plan', () {
+      expect(
+        isSupportedRegularMonthlyPricing(
+          phaseCount: 1,
+          priceAmountMicros: 680000000,
+          billingPeriod: 'P1M',
+        ),
+        isTrue,
+      );
+      expect(
+        isSupportedRegularMonthlyPricing(
+          phaseCount: 2,
+          priceAmountMicros: 680000000,
+          billingPeriod: 'P1M',
+        ),
+        isFalse,
+      );
+    });
+  });
+
   group('obfuscatedAccountIdForUser', () {
     test('uses a stable SHA-256 identifier without exposing the account id', () {
       expect(
