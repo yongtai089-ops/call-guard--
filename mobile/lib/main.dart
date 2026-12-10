@@ -182,8 +182,20 @@ class _ReportPageState extends State<ReportPage> {
       });
       if (!mounted) return;
       setState(() { success = true; message = '報告を受け付けました。審査・承認後に検索結果へ表示されます。'; phone.clear(); details.clear(); });
+    } on PostgrestException catch (e) {
+      if (mounted) {
+        setState(() {
+          success = false;
+          message = reportSubmissionError(e.message);
+        });
+      }
     } catch (_) {
-      if (mounted) setState(() { success = false; message = '送信できませんでした。通信状況を確認してください。'; });
+      if (mounted) {
+        setState(() {
+          success = false;
+          message = '送信できませんでした。通信状況を確認してください。';
+        });
+      }
     } finally { if (mounted) setState(() => sending = false); }
   }
 
@@ -716,6 +728,19 @@ List<String> phoneSearchVariants(String normalized) {
     ];
   }
   return [normalized];
+}
+
+String reportSubmissionError(String serverMessage) {
+  if (serverMessage.contains('report_rate_limit_user')) {
+    return '報告は1時間に5件までです。時間をおいて再度お試しください。';
+  }
+  if (serverMessage.contains('report_rate_limit_anonymous_phone')) {
+    return '同じ電話番号への匿名報告は1時間に3件までです。時間をおいて再度お試しください。';
+  }
+  if (serverMessage.contains('report_user_mismatch')) {
+    return 'ログイン状態を確認して、もう一度お試しください。';
+  }
+  return '送信できませんでした。入力内容と通信状況を確認してください。';
 }
 
 String authMessage(AuthException error) {
